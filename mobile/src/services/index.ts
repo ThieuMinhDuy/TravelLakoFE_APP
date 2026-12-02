@@ -5,4 +5,6 @@ export * from './place.service';
 export * from './favorite.service';
 export * from './review.service';
 export * from './trip.service';
+export * from './diary.service';
+export * from './upload.service';
 

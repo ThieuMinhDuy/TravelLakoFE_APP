@@ -10,6 +10,7 @@ import { SettingsScreen } from '@screens/Profile/SettingsScreen';
 import { FilterScreen } from '@screens/Home/FilterScreen';
 import { SelectActivitiesScreen } from '@screens/Home/SelectActivitiesScreen';
 import { PlaceDetailScreen } from '@screens/Place/PlaceDetailScreen';
+import { TripDiaryScreen } from '@screens/Diary/TripDiaryScreen';
 import { useAuthStore } from '@store/useAuthStore';
 import { colors } from '@theme';
 
@@ -65,6 +66,10 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen
             name={SCREEN_NAMES.PLACE_DETAIL as 'PlaceDetailScreen'}
             component={PlaceDetailScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.TRIP_DIARY as 'TripDiaryScreen'}
+            component={TripDiaryScreen}
           />
         </>
       ) : (

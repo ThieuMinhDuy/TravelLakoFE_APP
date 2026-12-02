@@ -32,6 +32,9 @@ export const SCREEN_NAMES = {
   FILTER: 'FilterScreen',
   SELECT_ACTIVITIES: 'SelectActivitiesScreen',
   PLACE_DETAIL: 'PlaceDetailScreen',
+
+  // Diary Flow
+  TRIP_DIARY: 'TripDiaryScreen',
 } as const;
 
 export type ScreenNameValue = typeof SCREEN_NAMES[keyof typeof SCREEN_NAMES];

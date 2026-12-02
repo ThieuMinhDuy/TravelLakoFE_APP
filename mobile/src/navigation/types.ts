@@ -49,6 +49,11 @@ export type RootStackParamList = {
     placeType: PlaceItemType;
     initialPlace?: Place;
   };
+  TripDiaryScreen: {
+    tripId: string;
+    /** Mở thẳng chế độ soạn nhật ký */
+    startEditing?: boolean;
+  };
 };
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =
