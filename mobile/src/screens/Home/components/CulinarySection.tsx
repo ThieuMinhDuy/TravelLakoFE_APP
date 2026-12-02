@@ -6,6 +6,9 @@ import {
   FlatList,
   Image,
 } from 'react-native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
+import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { AppText, AppIcon } from '@components/common';
 import { colors, fontFamilies, shadows } from '@theme';
 import type { Place } from '@appTypes';
@@ -76,17 +79,17 @@ export const CulinarySection: React.FC<CulinarySectionProps> = ({
             </AppText>
           </View>
 
-          {/* Bookmark Button */}
+          {/* Nút yêu thích: tim rỗng = chưa lưu, tim đỏ = đã lưu */}
           {onBookmarkPress && (
             <TouchableOpacity
               style={styles.bookmarkButton}
               activeOpacity={0.7}
               onPress={() => onBookmarkPress(item)}
             >
-              <AppIcon
-                name={isBookmarked ? 'bookmarkSolid' : 'bookmark'}
-                size={13}
-                color={isBookmarked ? colors.primary.main : '#FFFFFF'}
+              <FontAwesomeIcon
+                icon={isBookmarked ? faHeartSolid : faHeartRegular}
+                size={14}
+                color={isBookmarked ? '#EF4444' : '#FFFFFF'}
               />
             </TouchableOpacity>
           )}

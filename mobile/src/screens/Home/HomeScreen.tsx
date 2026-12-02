@@ -2,9 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   StyleSheet,
   RefreshControl,
-  Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { ScreenWrapper } from '@components/common';
 import { colors } from '@theme';
 import {
@@ -162,14 +161,12 @@ export const HomeScreen: React.FC = () => {
           fetchedHotels,
           fetchedRestaurants,
           fetchedCafes,
-          fetchedFavorites,
         ] = await Promise.all([
           cityService.getCities(),
           placeService.getPlaces('attraction'),
           placeService.getHotels(),
           placeService.getRestaurants(),
           placeService.getCafes(),
-          favoriteService.getFavorites(),
         ]);
 
         setCities(fetchedCities);
@@ -179,17 +176,6 @@ export const HomeScreen: React.FC = () => {
           setRestaurants(fetchedRestaurants);
           setCafes(fetchedCafes);
         }
-
-        // Lưu map placeId -> favoriteId để check nhanh O(1) và xoá đúng bản ghi
-        const favMap = new Map<string, string>();
-        fetchedFavorites.forEach((fav) => {
-          const placeId =
-            typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
-          if (placeId && fav._id) {
-            favMap.set(placeId, fav._id);
-          }
-        });
-        setFavoriteMap(favMap);
       } catch (error) {
         console.warn('Lỗi khi tải dữ liệu Trang chủ:', error);
       } finally {
@@ -202,6 +188,28 @@ export const HomeScreen: React.FC = () => {
       loadInitialData();
     }, [loadInitialData]);
 
+    // Tải danh sách yêu thích (GET /api/favorites)
+    // Lưu map placeId -> favoriteId để biết địa điểm nào đã lưu và xoá đúng bản ghi
+    const loadFavorites = useCallback(async () => {
+      const fetchedFavorites = await favoriteService.getFavorites();
+      const favMap = new Map<string, string>();
+      fetchedFavorites.forEach((fav) => {
+        const placeId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
+        if (placeId && fav._id) {
+          favMap.set(placeId, fav._id);
+        }
+      });
+      setFavoriteMap(favMap);
+    }, []);
+
+    // Mỗi lần quay lại Home thì tải lại yêu thích
+    // (để thấy thay đổi vừa làm ở màn Yêu thích / Chi tiết địa điểm)
+    useFocusEffect(
+      useCallback(() => {
+        loadFavorites();
+      }, [loadFavorites]),
+    );
+
     // Xử lý kéo thả làm mới (Pull-to-refresh)
     const onRefresh = useCallback(() => {
       setIsRefreshing(true);
@@ -209,7 +217,8 @@ export const HomeScreen: React.FC = () => {
       setActiveFilters(DEFAULT_FILTER_STATE);
       setSearchQuery('');
       loadInitialData();
-    }, [loadInitialData]);
+      loadFavorites();
+    }, [loadInitialData, loadFavorites]);
 
     // Xử lý toggle yêu thích / bookmark
     const handleBookmarkPress = async (place: Place) => {
@@ -362,11 +371,10 @@ export const HomeScreen: React.FC = () => {
         />
       }
     >
-      {/* 1. Header: Avatar User (từ /auth/profile) & Cài đặt, Thông báo */}
+      {/* 1. Header: Avatar User (từ /auth/profile) & Cài đặt, Yêu thích */}
       <HomeHeader
-        onNotificationPress={() => {
-          Alert.alert('Thông báo', 'Bạn có 5 thông báo mới.');
-        }}
+        favoriteCount={favoriteMap.size}
+        onFavoritePress={() => navigation.navigate(SCREEN_NAMES.FAVORITES)}
       />
 
       {/* 2. Hero Headline: "Explore Amazing Destinations !" */}

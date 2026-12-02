@@ -54,6 +54,7 @@ export type RootStackParamList = {
     /** Mở thẳng chế độ soạn nhật ký */
     startEditing?: boolean;
   };
+  FavoritesScreen: undefined;
 };
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { AppText, AppIcon } from '@components/common';
 import { shadows, fontFamilies } from '@theme';
 import { IMAGES } from '@assets';
@@ -10,10 +12,13 @@ import { authService } from '@services';
 import type { RootStackParamList } from '@navigation/types';
 
 export interface HomeHeaderProps {
-  onNotificationPress?: () => void;
+  /** Số địa điểm đã lưu yêu thích (hiện trên badge, bằng 0 thì ẩn) */
+  favoriteCount: number;
+  /** Bấm nút trái tim -> mở màn Yêu thích */
+  onFavoritePress: () => void;
 }
 
-export const HomeHeader: React.FC<HomeHeaderProps> = ({ onNotificationPress }) => {
+export const HomeHeader: React.FC<HomeHeaderProps> = ({ favoriteCount, onFavoritePress }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, updateUser } = useAuthStore();
   const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatar || null);
@@ -71,7 +76,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ onNotificationPress }) =
         </View>
       </View>
 
-      {/* Right: Actions in exact Figma order: Settings first, then Bell with badge */}
+      {/* Right: Cài đặt, sau đó là nút Yêu thích (trái tim) kèm badge số đã lưu */}
       <View style={styles.actionsWrapper}>
         {/* Settings Button */}
         <TouchableOpacity
@@ -82,16 +87,20 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ onNotificationPress }) =
           <AppIcon name="settings" size={17} color="#151111" />
         </TouchableOpacity>
 
-        {/* Notification Button with Blue Badge */}
+        {/* Nút Yêu thích: mở màn danh sách địa điểm đã lưu */}
         <TouchableOpacity
           style={styles.iconButton}
           activeOpacity={0.7}
-          onPress={onNotificationPress}
+          onPress={onFavoritePress}
         >
-          <AppIcon name="bell" size={17} color="#151111" />
-          <View style={styles.notificationBadge}>
-            <AppText style={styles.badgeText}>5</AppText>
-          </View>
+          <FontAwesomeIcon icon={faHeartRegular} size={17} color="#151111" />
+          {favoriteCount > 0 && (
+            <View style={styles.favoriteBadge}>
+              <AppText style={styles.badgeText}>
+                {favoriteCount > 99 ? '99+' : favoriteCount}
+              </AppText>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -153,12 +162,13 @@ const styles = StyleSheet.create({
     borderColor: '#F1F5F9',
     ...shadows.sm,
   },
-  notificationBadge: {
+  favoriteBadge: {
     position: 'absolute',
     top: -2,
     right: -2,
-    width: 17,
+    minWidth: 17,
     height: 17,
+    paddingHorizontal: 3,
     borderRadius: 8.5,
     backgroundColor: '#005BBF', // Chuẩn Figma rgba(0, 91, 191, 1)
     alignItems: 'center',

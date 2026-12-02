@@ -7,6 +7,9 @@ import {
   FlatList,
   ActivityIndicator,
 } from 'react-native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
+import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { AppText, AppIcon } from '@components/common';
 import { shadows, fontFamilies } from '@theme';
 import type { Place } from '@appTypes';
@@ -48,17 +51,17 @@ export const PopularDestinationsSection: React.FC<PopularDestinationsSectionProp
         {/* Cover Image from API */}
         <Image source={{ uri: imageUri }} style={styles.cardImage} resizeMode="cover" />
 
-        {/* Top-Right Action Button: Export / Share or Bookmark button */}
+        {/* Nút yêu thích: tim rỗng = chưa lưu, tim đỏ = đã lưu */}
         <TouchableOpacity
           style={styles.exportButton}
           activeOpacity={0.8}
           onPress={() => onBookmarkPress(item)}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <AppIcon
-            name={isSaved ? 'bookmarkSolid' : 'export'}
-            size={14}
-            color="#FFFFFF"
+          <FontAwesomeIcon
+            icon={isSaved ? faHeartSolid : faHeartRegular}
+            size={15}
+            color={isSaved ? '#EF4444' : '#FFFFFF'}
           />
         </TouchableOpacity>
 
@@ -194,8 +197,8 @@ const styles = StyleSheet.create({
     right: 14,
     width: 32,
     height: 32,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.45)',
+    borderRadius: 16,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
   },

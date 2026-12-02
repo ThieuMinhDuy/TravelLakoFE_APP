@@ -19,7 +19,10 @@ import { AppText, AppButton, AppIcon, AppTextInput } from '@components/common';
 import { colors, fontFamilies } from '@theme';
 import { RootStackParamList } from '@navigation/types';
 import { SCREEN_NAMES } from '@constants/screenNames';
-import { placeService, reviewService, tripService, authService } from '@services';
+import { placeService, reviewService, tripService, authService, favoriteService } from '@services';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
+import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { IMAGES } from '@assets';
 import { useAuthStore } from '@store/useAuthStore';
 import type { Place, Review, Trip, User } from '@appTypes';
@@ -44,6 +47,10 @@ export const PlaceDetailScreen: React.FC = () => {
   const [userProfile, setUserProfile] = useState<User | null>(currentUser);
   const [isLoading, setIsLoading] = useState<boolean>(!initialPlace);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+
+  // Yêu thích: favoriteId = _id bản ghi favorite (null = chưa lưu)
+  const [favoriteId, setFavoriteId] = useState<string | null>(null);
+  const [isTogglingFavorite, setIsTogglingFavorite] = useState<boolean>(false);
 
   // Gallery & UI states
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number>(0);
@@ -119,6 +126,43 @@ export const PlaceDetailScreen: React.FC = () => {
   useEffect(() => {
     initData();
   }, [initData]);
+
+  // Kiểm tra địa điểm này đã được lưu yêu thích chưa (GET /api/favorites)
+  useEffect(() => {
+    const checkFavorite = async () => {
+      const favorites = await favoriteService.getFavorites();
+      const found = favorites.find((fav) => {
+        const favPlaceId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
+        return favPlaceId === placeId;
+      });
+      setFavoriteId(found ? found._id : null);
+    };
+    checkFavorite();
+  }, [placeId]);
+
+  // Bấm nút tim: đã lưu thì bỏ lưu, chưa lưu thì lưu
+  const handleToggleFavorite = async () => {
+    if (isTogglingFavorite) return;
+    setIsTogglingFavorite(true);
+
+    if (favoriteId) {
+      const success = await favoriteService.removeFavorite(favoriteId);
+      if (success) {
+        setFavoriteId(null);
+      } else {
+        Alert.alert('Lỗi', 'Không thể bỏ lưu địa điểm, vui lòng thử lại.');
+      }
+    } else {
+      const newFavoriteId = await favoriteService.addFavorite(placeType, placeId);
+      if (newFavoriteId) {
+        setFavoriteId(newFavoriteId);
+      } else {
+        Alert.alert('Lỗi', 'Không thể lưu địa điểm, vui lòng thử lại.');
+      }
+    }
+
+    setIsTogglingFavorite(false);
+  };
 
   // Pull to refresh
   const onRefresh = async () => {
@@ -349,6 +393,24 @@ export const PlaceDetailScreen: React.FC = () => {
             style={styles.heroImage}
             resizeMode="cover"
           />
+
+          {/* Nút yêu thích (trái tim) */}
+          <TouchableOpacity
+            style={styles.favoriteButton}
+            activeOpacity={0.8}
+            onPress={handleToggleFavorite}
+            disabled={isTogglingFavorite}
+          >
+            {isTogglingFavorite ? (
+              <ActivityIndicator size="small" color="#EF4444" />
+            ) : (
+              <FontAwesomeIcon
+                icon={favoriteId ? faHeartSolid : faHeartRegular}
+                size={18}
+                color={favoriteId ? '#EF4444' : '#0F172A'}
+              />
+            )}
+          </TouchableOpacity>
         </View>
 
         {/* 3. Amenities & Highlights Row (Wifi, Breakfast, Star Rating) */}
@@ -917,6 +979,22 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: colors.background.subtle,
+  },
+  favoriteButton: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
   },
   heroImage: {
     width: '100%',

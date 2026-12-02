@@ -35,6 +35,9 @@ export const SCREEN_NAMES = {
 
   // Diary Flow
   TRIP_DIARY: 'TripDiaryScreen',
+
+  // Favorites
+  FAVORITES: 'FavoritesScreen',
 } as const;
 
 export type ScreenNameValue = typeof SCREEN_NAMES[keyof typeof SCREEN_NAMES];
