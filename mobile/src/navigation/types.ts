@@ -1,7 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { FilterState, Place, PlaceItemType } from '@appTypes';
+import type { City, FilterState, Place, PlaceItemType } from '@appTypes';
 
 /**
  * Authentication Stack Param List
@@ -57,6 +57,12 @@ export type RootStackParamList = {
     /** Lọc sẵn theo thành phố */
     cityId?: string | null;
   } | undefined;
+  CitiesScreen: undefined;
+  CityDetailScreen: {
+    cityId: string;
+    /** Dữ liệu thành phố có sẵn (hiện ngay trong lúc tải chi tiết) */
+    initialCity?: City;
+  };
 };
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =

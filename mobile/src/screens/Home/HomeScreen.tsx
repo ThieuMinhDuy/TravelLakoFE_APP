@@ -408,6 +408,7 @@ export const HomeScreen: React.FC = () => {
         cities={cities}
         selectedCityId={selectedCityId}
         onCityPress={handleCityPress}
+        onSeeAllPress={() => navigation.navigate(SCREEN_NAMES.CITIES)}
       />
 
       {/* 5. Section 2 theo chuẩn Figma: "Popular Destinations" */}

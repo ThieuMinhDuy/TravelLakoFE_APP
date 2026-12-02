@@ -12,6 +12,8 @@ import { PlaceDetailScreen } from '@screens/Place/PlaceDetailScreen';
 import { TripDiaryScreen } from '@screens/Diary/TripDiaryScreen';
 import { FavoritesScreen } from '@screens/Favorites/FavoritesScreen';
 import { PlacesScreen } from '@screens/Places/PlacesScreen';
+import { CitiesScreen } from '@screens/Cities/CitiesScreen';
+import { CityDetailScreen } from '@screens/Cities/CityDetailScreen';
 import { useAuthStore } from '@store/useAuthStore';
 import { colors } from '@theme';
 
@@ -75,6 +77,14 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen
             name={SCREEN_NAMES.PLACES as 'PlacesScreen'}
             component={PlacesScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.CITIES as 'CitiesScreen'}
+            component={CitiesScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.CITY_DETAIL as 'CityDetailScreen'}
+            component={CityDetailScreen}
           />
         </>
       ) : (

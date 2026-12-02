@@ -40,6 +40,10 @@ export const SCREEN_NAMES = {
 
   // Places
   PLACES: 'PlacesScreen',
+
+  // Cities
+  CITIES: 'CitiesScreen',
+  CITY_DETAIL: 'CityDetailScreen',
 } as const;
 
 export type ScreenNameValue = typeof SCREEN_NAMES[keyof typeof SCREEN_NAMES];

@@ -8,12 +8,15 @@ export interface WhereToVisitSectionProps {
   cities: City[];
   selectedCityId?: string | null;
   onCityPress: (city: City) => void;
+  /** Bấm "Xem tất cả" -> mở màn danh sách thành phố */
+  onSeeAllPress?: () => void;
 }
 
 export const WhereToVisitSection: React.FC<WhereToVisitSectionProps> = ({
   cities,
   selectedCityId,
   onCityPress,
+  onSeeAllPress,
 }) => {
   const renderItem = ({ item }: { item: City }) => {
     const isSelected = selectedCityId === item._id;
@@ -52,6 +55,11 @@ export const WhereToVisitSection: React.FC<WhereToVisitSectionProps> = ({
       {/* Section Header */}
       <View style={styles.headerRow}>
         <AppText style={styles.sectionTitle}>Bạn muốn đi du lịch ở đâu?</AppText>
+        {onSeeAllPress && (
+          <TouchableOpacity activeOpacity={0.7} onPress={onSeeAllPress}>
+            <AppText style={styles.seeAllText}>Xem tất cả</AppText>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Horizontal List of Cities */}
@@ -72,14 +80,24 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
     marginBottom: 14,
   },
   sectionTitle: {
+    flex: 1,
     fontFamily: fontFamilies.sfProDisplay.semiBold,
     fontSize: 18,
     color: '#151111',
     lineHeight: 22,
+  },
+  seeAllText: {
+    fontFamily: fontFamilies.sfProText.medium,
+    fontSize: 13,
+    color: '#005BBF',
+    marginLeft: 10,
   },
   listContent: {
     paddingHorizontal: 20,
