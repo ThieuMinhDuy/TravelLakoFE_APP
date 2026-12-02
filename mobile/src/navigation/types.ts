@@ -63,6 +63,9 @@ export type RootStackParamList = {
     /** Dữ liệu thành phố có sẵn (hiện ngay trong lúc tải chi tiết) */
     initialCity?: City;
   };
+  TravelArticleScreen: {
+    articleId: string;
+  };
 };
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =

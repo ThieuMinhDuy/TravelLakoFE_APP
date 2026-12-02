@@ -5,61 +5,28 @@ import {
   TouchableOpacity,
   FlatList,
   Image,
-  Alert,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { AppText, AppIcon } from '@components/common';
 import { colors, fontFamilies, shadows } from '@theme';
-
-interface TravelTip {
-  id: string;
-  title: string;
-  category: string;
-  readTime: string;
-  image: string;
-  content: string;
-}
-
-const TRAVEL_TIPS: TravelTip[] = [
-  {
-    id: 'tip-1',
-    title: '5 mẹo chuẩn bị hành lý gọn nhẹ cho chuyến đi dài ngày',
-    category: 'Chuẩn bị',
-    readTime: '3 phút đọc',
-    image:
-      'https://images.unsplash.com/photo-1503220317375-aaad61436b1b?auto=format&fit=crop&w=600&q=80',
-    content:
-      'Cuộn tròn quần áo thay vì gấp phẳng giúp tiết kiệm 40% diện tích vali. Luôn để đồ vệ sinh cá nhân vào túi zip trong suốt và mang theo pin sạc dự phòng trong hành lý xách tay.',
-  },
-  {
-    id: 'tip-2',
-    title: 'Thời điểm lý tưởng nhất để khám phá các vịnh đảo Việt Nam',
-    category: 'Mùa du lịch',
-    readTime: '5 phút đọc',
-    image:
-      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80',
-    content:
-      'Từ tháng 3 đến tháng 8 là khoảng thời gian biển êm, nắng vàng rực rỡ nhất tại các đảo như Phú Quốc, Côn Đảo, Lý Sơn và Vịnh Hạ Long, rất thích hợp cho các hoạt động lặn biển và ngắm san hô.',
-  },
-  {
-    id: 'tip-3',
-    title: 'Checklist an toàn & bí quyết tối ưu chi phí du lịch tự túc',
-    category: 'Bí quyết',
-    readTime: '4 phút đọc',
-    image:
-      'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=600&q=80',
-    content:
-      'Đặt vé máy bay và phòng khách sạn trước tối thiểu 3-4 tuần. Sử dụng ứng dụng TravelLako để theo dõi các ưu đãi giờ chót và lưu bản đồ ngoại tuyến trước khi đến những nơi sóng yếu.',
-  },
-];
+import { SCREEN_NAMES } from '@constants/screenNames';
+import {
+  TRAVEL_ARTICLES,
+  getReadTime,
+  type TravelArticle,
+} from '@screens/TravelTips/travelArticles';
 
 const CARD_WIDTH = 250;
 
 export const TravelTipsSection: React.FC = () => {
-  const handleTipPress = (tip: TravelTip) => {
-    Alert.alert(tip.title, tip.content, [{ text: 'Đã hiểu' }]);
+  const navigation = useNavigation<any>();
+
+  // Bấm thẻ -> mở trang bài viết
+  const handleTipPress = (article: TravelArticle) => {
+    navigation.navigate(SCREEN_NAMES.TRAVEL_ARTICLE, { articleId: article.id });
   };
 
-  const renderTipItem = ({ item }: { item: TravelTip }) => (
+  const renderTipItem = ({ item }: { item: TravelArticle }) => (
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.88}
@@ -88,7 +55,7 @@ export const TravelTipsSection: React.FC = () => {
             color={colors.text.muted}
             style={styles.clockIcon}
           />
-          <AppText style={styles.readTimeText}>{item.readTime}</AppText>
+          <AppText style={styles.readTimeText}>{getReadTime(item)}</AppText>
         </View>
       </View>
     </TouchableOpacity>
@@ -108,7 +75,7 @@ export const TravelTipsSection: React.FC = () => {
 
       {/* Horizontal List */}
       <FlatList
-        data={TRAVEL_TIPS}
+        data={TRAVEL_ARTICLES}
         keyExtractor={(item) => item.id}
         renderItem={renderTipItem}
         horizontal
