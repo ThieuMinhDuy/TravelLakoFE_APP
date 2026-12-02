@@ -8,7 +8,6 @@ import { MainTabNavigator } from './MainTabNavigator';
 import { EditProfileScreen } from '@screens/Profile/EditProfileScreen';
 import { SettingsScreen } from '@screens/Profile/SettingsScreen';
 import { FilterScreen } from '@screens/Home/FilterScreen';
-import { SelectActivitiesScreen } from '@screens/Home/SelectActivitiesScreen';
 import { PlaceDetailScreen } from '@screens/Place/PlaceDetailScreen';
 import { TripDiaryScreen } from '@screens/Diary/TripDiaryScreen';
 import { FavoritesScreen } from '@screens/Favorites/FavoritesScreen';
@@ -59,10 +58,6 @@ export const RootNavigator: React.FC = () => {
             name={SCREEN_NAMES.FILTER as 'FilterScreen'}
             component={FilterScreen}
             options={{ animation: 'slide_from_bottom' }}
-          />
-          <Stack.Screen
-            name={SCREEN_NAMES.SELECT_ACTIVITIES as 'SelectActivitiesScreen'}
-            component={SelectActivitiesScreen}
           />
           <Stack.Screen
             name={SCREEN_NAMES.PLACE_DETAIL as 'PlaceDetailScreen'}

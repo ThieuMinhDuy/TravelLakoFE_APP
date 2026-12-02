@@ -40,10 +40,6 @@ export type RootStackParamList = {
     currentFilters?: FilterState;
     onApply?: (filters: FilterState) => void;
   } | undefined;
-  SelectActivitiesScreen: {
-    selectedActivities?: string[];
-    onSelect?: (activities: string[]) => void;
-  } | undefined;
   PlaceDetailScreen: {
     placeId: string;
     placeType: PlaceItemType;

@@ -30,7 +30,6 @@ export const SCREEN_NAMES = {
 
   // Home / Discovery Flow
   FILTER: 'FilterScreen',
-  SELECT_ACTIVITIES: 'SelectActivitiesScreen',
   PLACE_DETAIL: 'PlaceDetailScreen',
 
   // Diary Flow

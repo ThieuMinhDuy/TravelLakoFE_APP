@@ -12,10 +12,12 @@ import {
   Alert,
   StatusBar,
   RefreshControl,
+  Linking,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppButton, AppIcon, AppTextInput } from '@components/common';
+import type { AppIconName } from '@components/common';
 import { colors, fontFamilies } from '@theme';
 import { RootStackParamList } from '@navigation/types';
 import { SCREEN_NAMES } from '@constants/screenNames';
@@ -25,13 +27,24 @@ import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { IMAGES } from '@assets';
 import { useAuthStore } from '@store/useAuthStore';
-import type { Place, Review, Trip, User } from '@appTypes';
+import type { Place, PlaceItemType, Review, Trip, User } from '@appTypes';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-// Ảnh bìa mặc định khi địa điểm chưa có ảnh
-const DEFAULT_COVER_IMAGE =
-  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80';
+// Tên và icon theo loại địa điểm
+const PLACE_TYPE_LABELS: Record<PlaceItemType, string> = {
+  Attraction: 'Điểm tham quan',
+  Hotel: 'Khách sạn',
+  Restaurant: 'Nhà hàng',
+  Cafe: 'Quán cafe',
+};
+
+const PLACE_TYPE_ICONS: Record<PlaceItemType, AppIconName> = {
+  Attraction: 'compass',
+  Hotel: 'hotel',
+  Restaurant: 'utensils',
+  Cafe: 'cafe',
+};
 
 export const PlaceDetailScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -68,17 +81,13 @@ export const PlaceDetailScreen: React.FC = () => {
 
   // Write review modal state
   const [isReviewModalVisible, setIsReviewModalVisible] = useState<boolean>(false);
-  const [reviewRating, setReviewRating] = useState<number>(5);
+  // 0 = chưa chọn sao, người dùng phải tự chọn từ 1 đến 5
+  const [reviewRating, setReviewRating] = useState<number>(0);
   const [reviewComment, setReviewComment] = useState<string>('');
   const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
 
-  // Danh sách hình ảnh
-  const images = useMemo(() => {
-    if (place?.images && place.images.length > 0) {
-      return place.images;
-    }
-    return [DEFAULT_COVER_IMAGE];
-  }, [place?.images]);
+  // Danh sách hình ảnh: chỉ dùng ảnh thật của địa điểm (không có thì là mảng rỗng)
+  const images = place?.images || [];
 
   // Tải chi tiết địa điểm từ API GET /api/places/:type/:id
   const loadPlaceDetail = useCallback(async () => {
@@ -172,8 +181,9 @@ export const PlaceDetailScreen: React.FC = () => {
   };
 
   /**
-   * Tính toán điểm đánh giá sao:
-   * Ưu tiên tính trực tiếp từ mảng reviews được gọi từ API GET /api/reviews/:itemType/:itemId
+   * Tính điểm đánh giá sao:
+   * Ưu tiên tính từ danh sách reviews (API GET /api/reviews/:itemType/:itemId),
+   * nếu không có thì dùng place.rating, không có nữa thì trả về null (chưa có đánh giá)
    */
   const calculatedRating = useMemo(() => {
     if (reviews.length > 0) {
@@ -183,7 +193,7 @@ export const PlaceDetailScreen: React.FC = () => {
     if (place?.rating && place.rating > 0) {
       return place.rating.toFixed(1);
     }
-    return '5.0';
+    return null;
   }, [reviews, place?.rating]);
 
   // Tổng số lượng đánh giá
@@ -218,18 +228,31 @@ export const PlaceDetailScreen: React.FC = () => {
     navigation.navigate(SCREEN_NAMES.MAIN_TAB, { screen: SCREEN_NAMES.SCHEDULE_TAB });
   };
 
-  // Tiện ích thứ 2 tùy theo loại địa điểm
-  const secondHighlight = useMemo(() => {
-    if (placeType === 'Hotel') return { icon: 'cafe', label: 'Free Breakfast' };
-    if (placeType === 'Restaurant') {
-      return {
-        icon: 'utensils',
-        label: place?.cuisineType || 'Ẩm thực đặc sản',
-      };
-    }
-    if (placeType === 'Cafe') return { icon: 'cafe', label: 'Cafe & Đồ uống' };
-    return { icon: 'compass', label: 'Điểm tham quan' };
-  }, [placeType, place?.cuisineType]);
+  // Thông tin thêm theo loại (chỉ hiện khi API có): hạng sao khách sạn / loại ẩm thực
+  let extraHighlight = '';
+  if (placeType === 'Hotel' && place?.stars) {
+    extraHighlight = `${place.stars} sao`;
+  } else if (placeType === 'Restaurant' && place?.cuisineType) {
+    extraHighlight = place.cuisineType;
+  }
+
+  // Đánh giá của chính mình (nếu đã viết) — mỗi người chỉ được đánh giá 1 lần
+  const myId = userProfile?._id || currentUser?._id;
+  const myReview = reviews.find(
+    (rev) => Boolean(myId) && typeof rev.user === 'object' && rev.user?._id === myId,
+  );
+
+  // Mở Google Maps: ưu tiên tọa độ, không có thì tìm theo địa chỉ
+  const hasCoordinates = Boolean(place?.coordinates?.lat && place?.coordinates?.lng);
+  const mapAddress = [place?.address, cityName].filter(Boolean).join(', ');
+  const handleOpenMap = () => {
+    const query = hasCoordinates
+      ? `${place?.coordinates?.lat},${place?.coordinates?.lng}`
+      : encodeURIComponent(mapAddress);
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`).catch(() => {
+      Alert.alert('Lỗi', 'Không mở được bản đồ trên thiết bị này.');
+    });
+  };
 
   // Mở modal Add to Plan
   const handleOpenPlanModal = async () => {
@@ -291,6 +314,10 @@ export const PlaceDetailScreen: React.FC = () => {
 
   // Gửi đánh giá mới
   const handleSubmitReview = async () => {
+    if (reviewRating < 1 || reviewRating > 5) {
+      Alert.alert('Thông báo', 'Vui lòng chọn số sao (1–5).');
+      return;
+    }
     if (!reviewComment.trim()) {
       Alert.alert('Thông báo', 'Vui lòng nhập nội dung đánh giá của bạn.');
       return;
@@ -307,7 +334,7 @@ export const PlaceDetailScreen: React.FC = () => {
 
       setIsReviewModalVisible(false);
       setReviewComment('');
-      setReviewRating(5);
+      setReviewRating(0);
       Alert.alert('Thành công', 'Cảm ơn bạn đã gửi đánh giá!');
       await loadReviews();
       await loadPlaceDetail();
@@ -388,11 +415,19 @@ export const PlaceDetailScreen: React.FC = () => {
       >
         {/* 2. Hero Cover Image with Rounded Corners */}
         <View style={styles.heroContainer}>
-          <Image
-            source={{ uri: images[selectedPhotoIndex] || DEFAULT_COVER_IMAGE }}
-            style={styles.heroImage}
-            resizeMode="cover"
-          />
+          {images.length > 0 ? (
+            <Image
+              source={{ uri: images[selectedPhotoIndex] || images[0] }}
+              style={styles.heroImage}
+              resizeMode="cover"
+            />
+          ) : (
+            // Địa điểm chưa có ảnh: ô xanh nhạt + icon theo loại (không dùng ảnh mẫu)
+            <View style={[styles.heroImage, styles.heroPlaceholder]}>
+              <AppIcon name={PLACE_TYPE_ICONS[placeType]} size={36} color="#5B7DB1" />
+              <AppText style={styles.heroPlaceholderText}>Chưa có ảnh</AppText>
+            </View>
+          )}
 
           {/* Nút yêu thích (trái tim) */}
           <TouchableOpacity
@@ -413,40 +448,44 @@ export const PlaceDetailScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        {/* 3. Amenities & Highlights Row (Wifi, Breakfast, Star Rating) */}
+        {/* 3. Thông tin nổi bật: chỉ hiện dữ liệu thật từ API */}
         <View style={styles.highlightsRow}>
-          {/* Free Wifi */}
+          {/* Loại địa điểm */}
           <View style={styles.highlightItem}>
-            <AppIcon name="wifi" size={16} color="#0F172A" />
+            <AppIcon name={PLACE_TYPE_ICONS[placeType]} size={16} color="#0F172A" />
             <AppText variant="captionBold" color="main" style={styles.highlightLabel}>
-              Free Wifi
+              {PLACE_TYPE_LABELS[placeType]}
             </AppText>
           </View>
 
-          {/* Secondary Amenity (Free Breakfast / Cuisine / Sightseeing) */}
-          <View style={styles.highlightItem}>
-            <AppIcon
-              name={secondHighlight.icon as any}
-              size={16}
-              color="#0F172A"
-            />
-            <AppText
-              variant="captionBold"
-              color="main"
-              style={styles.highlightLabel}
-              numberOfLines={1}
-            >
-              {secondHighlight.label}
-            </AppText>
-          </View>
+          {/* Hạng sao khách sạn / loại ẩm thực (nếu có) */}
+          {extraHighlight ? (
+            <View style={styles.highlightItem}>
+              <AppIcon
+                name={placeType === 'Hotel' ? 'hotel' : 'utensils'}
+                size={16}
+                color="#0F172A"
+              />
+              <AppText
+                variant="captionBold"
+                color="main"
+                style={styles.highlightLabel}
+                numberOfLines={1}
+              >
+                {extraHighlight}
+              </AppText>
+            </View>
+          ) : null}
 
-          {/* Star Rating from Reviews */}
-          <View style={styles.highlightItem}>
-            <AppIcon name="star" size={16} color="#FBBF24" />
-            <AppText variant="captionBold" color="main" style={styles.highlightLabel}>
-              {calculatedRating}
-            </AppText>
-          </View>
+          {/* Điểm đánh giá (nếu có) */}
+          {calculatedRating ? (
+            <View style={styles.highlightItem}>
+              <AppIcon name="star" size={16} color="#FBBF24" />
+              <AppText variant="captionBold" color="main" style={styles.highlightLabel}>
+                {calculatedRating}
+              </AppText>
+            </View>
+          ) : null}
         </View>
 
         {/* 4. Title & Price Row */}
@@ -497,46 +536,72 @@ export const PlaceDetailScreen: React.FC = () => {
           )}
         </View>
 
-        {/* 7. Photos Section */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeaderRow}>
+        {/* 7. Vị trí: mở Google Maps (chỉ hiện khi có tọa độ hoặc địa chỉ) */}
+        {hasCoordinates || mapAddress ? (
+          <View style={styles.sectionContainer}>
             <AppText variant="h3" color="main" style={styles.sectionTitle}>
-              Photos
+              Vị trí
             </AppText>
-
+            {mapAddress ? (
+              <AppText variant="body" color="sub" style={styles.mapAddressText}>
+                {mapAddress}
+              </AppText>
+            ) : null}
             <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => setIsPhotoViewerVisible(true)}
+              style={styles.mapButton}
+              activeOpacity={0.8}
+              onPress={handleOpenMap}
             >
-              <AppText variant="bodyMedium" color="primary" style={styles.seeAllText}>
-                See all
+              <AppIcon name="location" size={14} color={colors.primary.main} />
+              <AppText variant="bodyBold" color="primary">
+                Mở bản đồ
               </AppText>
             </TouchableOpacity>
           </View>
+        ) : null}
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.photosScroll}
-          >
-            {images.map((imgUri, index) => {
-              const isSelected = index === selectedPhotoIndex;
-              return (
-                <TouchableOpacity
-                  key={`thumb-${index}`}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedPhotoIndex(index)}
-                  style={[
-                    styles.thumbnailContainer,
-                    isSelected && styles.thumbnailSelected,
-                  ]}
-                >
-                  <Image source={{ uri: imgUri }} style={styles.thumbnailImage} />
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
+        {/* 8. Photos Section (chỉ hiện khi địa điểm có ảnh) */}
+        {images.length > 0 ? (
+          <View style={styles.sectionContainer}>
+            <View style={styles.sectionHeaderRow}>
+              <AppText variant="h3" color="main" style={styles.sectionTitle}>
+                Photos
+              </AppText>
+
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setIsPhotoViewerVisible(true)}
+              >
+                <AppText variant="bodyMedium" color="primary" style={styles.seeAllText}>
+                  See all ({images.length})
+                </AppText>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.photosScroll}
+            >
+              {images.map((imgUri, index) => {
+                const isSelected = index === selectedPhotoIndex;
+                return (
+                  <TouchableOpacity
+                    key={`thumb-${index}`}
+                    activeOpacity={0.8}
+                    onPress={() => setSelectedPhotoIndex(index)}
+                    style={[
+                      styles.thumbnailContainer,
+                      isSelected && styles.thumbnailSelected,
+                    ]}
+                  >
+                    <Image source={{ uri: imgUri }} style={styles.thumbnailImage} />
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         {/* 8. Reviews Section from Backend API */}
         <View style={styles.sectionContainer}>
@@ -546,20 +611,31 @@ export const PlaceDetailScreen: React.FC = () => {
                 Reviews
               </AppText>
               <AppText variant="body" color="sub" style={styles.reviewsSubtitle}>
-                ⭐ {calculatedRating} ({totalReviewsCount} đánh giá)
+                {calculatedRating
+                  ? `⭐ ${calculatedRating} (${totalReviewsCount} đánh giá)`
+                  : 'Chưa có đánh giá'}
               </AppText>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={styles.writeReviewButton}
-              onPress={() => setIsReviewModalVisible(true)}
-            >
-              <AppText variant="bodyBold" color="primary">
-                + Viết đánh giá
-              </AppText>
-            </TouchableOpacity>
+            {/* Mỗi người chỉ được đánh giá 1 lần: đã đánh giá thì ẩn nút viết */}
+            {!myReview && (
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={styles.writeReviewButton}
+                onPress={() => setIsReviewModalVisible(true)}
+              >
+                <AppText variant="bodyBold" color="primary">
+                  + Viết đánh giá
+                </AppText>
+              </TouchableOpacity>
+            )}
           </View>
+
+          {myReview && (
+            <AppText variant="caption" color="sub" style={styles.alreadyReviewedText}>
+              Bạn đã đánh giá địa điểm này. Hãy xóa đánh giá cũ nếu muốn viết lại.
+            </AppText>
+          )}
 
           {reviews.length === 0 ? (
             <View style={styles.emptyReviewsCard}>
@@ -570,7 +646,6 @@ export const PlaceDetailScreen: React.FC = () => {
             </View>
           ) : (
             reviews.map((rev) => {
-              const myId = userProfile?._id || currentUser?._id;
               const isMine =
                 Boolean(myId) &&
                 typeof rev.user === 'object' &&
@@ -852,6 +927,11 @@ export const PlaceDetailScreen: React.FC = () => {
                 </TouchableOpacity>
               ))}
             </View>
+            {reviewRating === 0 && (
+              <AppText variant="caption" color="muted" style={styles.starHintText}>
+                Chạm vào ngôi sao để chấm điểm
+              </AppText>
+            )}
 
             <AppText
               variant="captionBold"
@@ -979,6 +1059,43 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: colors.background.subtle,
+  },
+  heroPlaceholder: {
+    backgroundColor: '#DCE7F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroPlaceholderText: {
+    fontFamily: fontFamilies.sfProText.medium,
+    fontSize: 13,
+    color: '#5B7DB1',
+    marginTop: 8,
+  },
+  mapAddressText: {
+    marginTop: 4,
+    lineHeight: 20,
+  },
+  mapButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    marginTop: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: colors.primary.border,
+    backgroundColor: colors.primary.soft,
+  },
+  alreadyReviewedText: {
+    marginTop: 4,
+    marginBottom: 12,
+    fontStyle: 'italic',
+  },
+  starHintText: {
+    textAlign: 'center',
+    marginTop: 6,
   },
   favoriteButton: {
     position: 'absolute',
