@@ -309,7 +309,15 @@ export const HomeScreen: React.FC = () => {
       });
     };
 
-    // Xử lý reset tất cả bộ lọc khi ấn "See all"
+    // "Xem tất cả" -> mở màn danh sách địa điểm, lọc sẵn theo loại và thành phố đang chọn
+    const openPlacesScreen = (type: FilterState['type']) => {
+      navigation.navigate(SCREEN_NAMES.PLACES, {
+        type,
+        cityId: selectedCityId,
+      });
+    };
+
+    // Xử lý reset tất cả bộ lọc (nút trong trạng thái rỗng của Điểm đến thịnh hành)
     const handleResetFilters = () => {
       setSelectedCityId(null);
       setActiveFilters(DEFAULT_FILTER_STATE);
@@ -410,7 +418,9 @@ export const HomeScreen: React.FC = () => {
         favoriteIds={favoriteIds}
         onPlacePress={handlePlacePress}
         onBookmarkPress={handleBookmarkPress}
-        onSeeAllPress={handleResetFilters}
+        onSeeAllPress={() =>
+          openPlacesScreen(activeFilters.type === 'all' ? 'attraction' : activeFilters.type)
+        }
         onResetCityFilter={handleResetFilters}
       />
 
@@ -426,7 +436,7 @@ export const HomeScreen: React.FC = () => {
           favoriteIds={favoriteIds}
           onHotelPress={handlePlacePress}
           onBookmarkPress={handleBookmarkPress}
-          onSeeAllPress={handleResetFilters}
+          onSeeAllPress={() => openPlacesScreen('hotel')}
         />
       )}
 
@@ -442,7 +452,7 @@ export const HomeScreen: React.FC = () => {
             favoriteIds={favoriteIds}
             onPlacePress={handlePlacePress}
             onBookmarkPress={handleBookmarkPress}
-            onSeeAllPress={handleResetFilters}
+            onSeeAllPress={(activeTab) => openPlacesScreen(activeTab)}
           />
         )}
 

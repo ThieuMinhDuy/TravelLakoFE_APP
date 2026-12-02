@@ -21,7 +21,8 @@ interface CulinarySectionProps {
   favoriteIds?: Set<string>;
   onPlacePress: (place: Place) => void;
   onBookmarkPress?: (place: Place) => void;
-  onSeeAllPress?: () => void;
+  /** Bấm "Xem tất cả": trả về tab đang chọn (nhà hàng / cafe) */
+  onSeeAllPress?: (activeTab: 'restaurant' | 'cafe') => void;
 }
 
 const CARD_WIDTH = 190;
@@ -149,7 +150,7 @@ export const CulinarySection: React.FC<CulinarySectionProps> = ({
         </View>
 
         {onSeeAllPress && (
-          <TouchableOpacity activeOpacity={0.7} onPress={onSeeAllPress}>
+          <TouchableOpacity activeOpacity={0.7} onPress={() => onSeeAllPress(activeTab)}>
             <AppText style={styles.seeAllText}>Xem tất cả</AppText>
           </TouchableOpacity>
         )}

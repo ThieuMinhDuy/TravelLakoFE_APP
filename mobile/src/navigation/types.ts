@@ -51,6 +51,12 @@ export type RootStackParamList = {
     startEditing?: boolean;
   };
   FavoritesScreen: undefined;
+  PlacesScreen: {
+    /** Lọc sẵn theo loại địa điểm */
+    type?: FilterState['type'];
+    /** Lọc sẵn theo thành phố */
+    cityId?: string | null;
+  } | undefined;
 };
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =

@@ -37,6 +37,9 @@ export const SCREEN_NAMES = {
 
   // Favorites
   FAVORITES: 'FavoritesScreen',
+
+  // Places
+  PLACES: 'PlacesScreen',
 } as const;
 
 export type ScreenNameValue = typeof SCREEN_NAMES[keyof typeof SCREEN_NAMES];
