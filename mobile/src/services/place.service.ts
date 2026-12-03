@@ -88,15 +88,6 @@ export const placeService = {
   },
 
   /**
-   * Tìm kiếm địa điểm toàn cục hoặc lọc theo thành phố từ API GET /api/places/search
-   * Trả về 1 mảng gộp (attractions + hotels + restaurants + cafes)
-   */
-  async searchPlaces(paramsOrQuery?: string | SearchPlacesParams): Promise<Place[]> {
-    const c = await this.searchPlacesCategorized(paramsOrQuery);
-    return [...c.attractions, ...c.hotels, ...c.restaurants, ...c.cafes];
-  },
-
-  /**
    * Tìm kiếm địa điểm toàn cục hoặc theo thành phố và trả về phân loại riêng biệt
    * Swagger parameters: { q, city } -> Backend trả về { attractions, hotels, restaurants, cafes }
    */

@@ -3,7 +3,6 @@ import {
   View,
   StyleSheet,
   ScrollView,
-  Image,
   TouchableOpacity,
   ActivityIndicator,
   Modal,
@@ -17,6 +16,7 @@ import {
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppButton, AppIcon, AppTextInput } from '@components/common';
+import { AvatarImage } from '@components/AvatarImage';
 import { PlaceImage } from '@components/PlaceImage';
 import type { AppIconName } from '@components/common';
 import { colors, fontFamilies } from '@theme';
@@ -26,7 +26,6 @@ import { placeService, reviewService, tripService, authService, favoriteService 
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
-import { IMAGES } from '@assets';
 import { useAuthStore } from '@store/useAuthStore';
 import type { Place, PlaceItemType, Review, Trip, User } from '@appTypes';
 
@@ -388,6 +387,36 @@ export const PlaceDetailScreen: React.FC = () => {
     );
   }
 
+  // Tải xong mà vẫn không có dữ liệu địa điểm (lỗi mạng / địa điểm không tồn tại)
+  if (!place) {
+    return (
+      <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
+        <AppText variant="bodyMedium" color="main">
+          Không tải được thông tin địa điểm
+        </AppText>
+        <AppText variant="caption" color="sub" style={styles.loadingText}>
+          Vui lòng kiểm tra kết nối mạng và thử lại.
+        </AppText>
+        <AppButton
+          title="Thử lại"
+          variant="primary"
+          size="sm"
+          fullWidth={false}
+          onPress={initData}
+          style={styles.retryButton}
+        />
+        <AppButton
+          title="Quay lại"
+          variant="ghost"
+          size="sm"
+          fullWidth={false}
+          onPress={() => navigation.goBack()}
+          style={styles.retryButton}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="dark-content" />
@@ -682,10 +711,7 @@ export const PlaceDetailScreen: React.FC = () => {
               return (
                 <View key={rev._id} style={styles.reviewCard}>
                   <View style={styles.reviewHeader}>
-                    <Image
-                      source={avatarUri ? { uri: avatarUri } : IMAGES.avatarDefault}
-                      style={styles.reviewAvatar}
-                    />
+                    <AvatarImage uri={avatarUri} style={styles.reviewAvatar} />
                     <View style={styles.reviewUserInfo}>
                       <AppText variant="bodyBold" color="main">
                         {isMine
@@ -929,14 +955,7 @@ export const PlaceDetailScreen: React.FC = () => {
 
             {/* Thông tin tài khoản người dùng từ /auth/profile */}
             <View style={styles.reviewerInfoCard}>
-              <Image
-                source={
-                  userProfile?.avatar
-                    ? { uri: userProfile.avatar }
-                    : IMAGES.avatarDefault
-                }
-                style={styles.reviewerAvatar}
-              />
+              <AvatarImage uri={userProfile?.avatar} style={styles.reviewerAvatar} />
               <View style={styles.reviewerTextGroup}>
                 <AppText variant="bodyBold" color="main">
                   {userProfile?.name || 'Tài khoản của bạn'}

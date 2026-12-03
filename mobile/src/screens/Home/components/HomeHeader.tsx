@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { AppText, AppIcon } from '@components/common';
+import { AvatarImage } from '@components/AvatarImage';
 import { shadows, fontFamilies } from '@theme';
-import { IMAGES } from '@assets';
 import { useAuthStore } from '@store/useAuthStore';
 import { authService } from '@services';
 import type { RootStackParamList } from '@navigation/types';
@@ -59,11 +59,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ favoriteCount, onFavorit
       {/* Left: User Greeting & Avatar */}
       <View style={styles.userInfoWrapper}>
         <View style={styles.avatarBorder}>
-          <Image
-            source={avatarUri ? { uri: avatarUri } : IMAGES.avatarDefault}
-            style={styles.avatar}
-            resizeMode="cover"
-          />
+          <AvatarImage uri={avatarUri} style={styles.avatar} />
         </View>
         <View style={styles.textWrapper}>
           <AppText style={styles.greetingText}>
