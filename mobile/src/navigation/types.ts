@@ -1,6 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { City, FilterState, Place, PlaceItemType } from '@appTypes';
 
 /**
  * Authentication Stack Param List
@@ -35,6 +36,38 @@ export type RootStackParamList = {
   ProfileScreen: undefined;
   EditProfileScreen: undefined;
   SettingsScreen: undefined;
+  FilterScreen: {
+    currentFilters?: FilterState;
+    onApply?: (filters: FilterState) => void;
+  } | undefined;
+  PlaceDetailScreen: {
+    placeId: string;
+    placeType: PlaceItemType;
+    initialPlace?: Place;
+  };
+  TripDiaryScreen: {
+    tripId: string;
+    /** Mở thẳng chế độ soạn nhật ký */
+    startEditing?: boolean;
+  };
+  FavoritesScreen: undefined;
+  PlacesScreen: {
+    /** Lọc sẵn theo loại địa điểm */
+    type?: FilterState['type'];
+    /** Lọc sẵn theo thành phố */
+    cityId?: string | null;
+    /** Từ khóa tìm kiếm ban đầu (từ ô tìm kiếm ở Home) */
+    keyword?: string;
+  } | undefined;
+  CitiesScreen: undefined;
+  CityDetailScreen: {
+    cityId: string;
+    /** Dữ liệu thành phố có sẵn (hiện ngay trong lúc tải chi tiết) */
+    initialCity?: City;
+  };
+  TravelArticleScreen: {
+    articleId: string;
+  };
 };
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =
