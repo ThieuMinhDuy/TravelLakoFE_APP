@@ -7,28 +7,24 @@ export const reviewService = {
    * Lấy danh sách đánh giá của một địa điểm cụ thể từ API GET /api/reviews/:itemType/:itemId
    */
   async getPlaceReviews(itemType: string, itemId: string): Promise<ReviewsResponse> {
-    try {
-      const res = await apiClient.get<ReviewsResponse>(
-        API_URLS.REVIEWS.BY_PLACE(itemType, itemId)
-      );
-      const data = res.data;
-      if (Array.isArray(data?.reviews)) {
-        return {
-          total: data.total ?? data.reviews.length,
-          reviews: data.reviews,
-        };
-      }
-      if (Array.isArray(data)) {
-        return {
-          total: data.length,
-          reviews: data,
-        };
-      }
-      return { total: 0, reviews: [] };
-    } catch (error) {
-      console.warn(`Lỗi khi gọi API getPlaceReviews(${itemType}, ${itemId}):`, error);
-      return { total: 0, reviews: [] };
+    // Lỗi mạng/máy chủ sẽ được ném ra để màn hình hiện thông báo lỗi (không giả là "chưa có đánh giá")
+    const res = await apiClient.get<ReviewsResponse>(
+      API_URLS.REVIEWS.BY_PLACE(itemType, itemId)
+    );
+    const data = res.data;
+    if (Array.isArray(data?.reviews)) {
+      return {
+        total: data.total ?? data.reviews.length,
+        reviews: data.reviews,
+      };
     }
+    if (Array.isArray(data)) {
+      return {
+        total: data.length,
+        reviews: data,
+      };
+    }
+    return { total: 0, reviews: [] };
   },
 
   /**

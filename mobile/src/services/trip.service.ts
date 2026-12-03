@@ -7,18 +7,14 @@ export const tripService = {
    * Lấy danh sách chuyến đi của người dùng hiện tại từ API GET /api/trips
    */
   async getMyTrips(): Promise<TripsResponse> {
-    try {
-      const res = await apiClient.get<TripsResponse>(API_URLS.TRIPS.BASE);
-      const data = res.data;
-      return {
-        upcoming: Array.isArray(data?.upcoming) ? data.upcoming : [],
-        ongoing: Array.isArray(data?.ongoing) ? data.ongoing : [],
-        past: Array.isArray(data?.past) ? data.past : [],
-      };
-    } catch (error) {
-      console.warn('Lỗi khi gọi API getMyTrips:', error);
-      return { upcoming: [], ongoing: [], past: [] };
-    }
+    // Lỗi mạng/máy chủ sẽ được ném ra để màn hình hiện thông báo lỗi (không giả là "chưa có chuyến đi")
+    const res = await apiClient.get<TripsResponse>(API_URLS.TRIPS.BASE);
+    const data = res.data;
+    return {
+      upcoming: Array.isArray(data?.upcoming) ? data.upcoming : [],
+      ongoing: Array.isArray(data?.ongoing) ? data.ongoing : [],
+      past: Array.isArray(data?.past) ? data.past : [],
+    };
   },
 
   /**

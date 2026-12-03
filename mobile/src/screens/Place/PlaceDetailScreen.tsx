@@ -57,6 +57,8 @@ export const PlaceDetailScreen: React.FC = () => {
   // State dữ liệu
   const [place, setPlace] = useState<Place | null>(initialPlace || null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  // Lỗi khi tải đánh giá (mất mạng) -> hiện thông báo + nút Thử lại
+  const [reviewsError, setReviewsError] = useState<boolean>(false);
   const [userProfile, setUserProfile] = useState<User | null>(currentUser);
   const [isLoading, setIsLoading] = useState<boolean>(!initialPlace);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -74,6 +76,7 @@ export const PlaceDetailScreen: React.FC = () => {
   const [isPlanModalVisible, setIsPlanModalVisible] = useState<boolean>(false);
   const [myTrips, setMyTrips] = useState<Trip[]>([]);
   const [isLoadingTrips, setIsLoadingTrips] = useState<boolean>(false);
+  const [tripsError, setTripsError] = useState<boolean>(false);
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [planNote, setPlanNote] = useState<string>('');
@@ -107,8 +110,10 @@ export const PlaceDetailScreen: React.FC = () => {
     try {
       const res = await reviewService.getPlaceReviews(placeType, placeId);
       setReviews(res.reviews || []);
-    } catch (error) {
-      console.warn('Lỗi khi tải đánh giá địa điểm:', error);
+      setReviewsError(false);
+    } catch {
+      // Lỗi mạng: báo lỗi thay vì giả là "chưa có đánh giá"
+      setReviewsError(true);
     }
   }, [placeId, placeType]);
 
@@ -266,12 +271,14 @@ export const PlaceDetailScreen: React.FC = () => {
       const tripsData = await tripService.getMyTrips();
       const combined = [...tripsData.upcoming, ...tripsData.ongoing];
       setMyTrips(combined);
+      setTripsError(false);
       if (combined.length > 0) {
         setSelectedTrip(combined[0]);
         setSelectedDay(1);
       }
-    } catch (error) {
-      console.warn('Lỗi khi tải danh sách chuyến đi:', error);
+    } catch {
+      // Lỗi mạng: báo lỗi thay vì giả là "chưa có chuyến đi"
+      setTripsError(true);
     } finally {
       setIsLoadingTrips(false);
     }
@@ -621,8 +628,9 @@ export const PlaceDetailScreen: React.FC = () => {
               </AppText>
             </View>
 
-            {/* Mỗi người chỉ được đánh giá 1 lần: đã đánh giá thì ẩn nút viết */}
-            {!myReview && (
+            {/* Mỗi người chỉ được đánh giá 1 lần: đã đánh giá thì ẩn nút viết.
+                Đang lỗi tải đánh giá thì cũng ẩn (chưa biết người dùng đã đánh giá hay chưa) */}
+            {!myReview && !reviewsError && (
               <TouchableOpacity
                 activeOpacity={0.7}
                 style={styles.writeReviewButton}
@@ -641,7 +649,24 @@ export const PlaceDetailScreen: React.FC = () => {
             </AppText>
           )}
 
-          {reviews.length === 0 ? (
+          {reviewsError ? (
+            <View style={styles.emptyReviewsCard}>
+              <AppText variant="bodyMedium" color="main">
+                Không tải được đánh giá
+              </AppText>
+              <AppText variant="caption" color="sub" style={styles.emptyReviewsText}>
+                Vui lòng kiểm tra kết nối mạng và thử lại.
+              </AppText>
+              <AppButton
+                title="Thử lại"
+                variant="secondary"
+                size="sm"
+                fullWidth={false}
+                onPress={loadReviews}
+                style={styles.retryButton}
+              />
+            </View>
+          ) : reviews.length === 0 ? (
             <View style={styles.emptyReviewsCard}>
               <AppIcon name="starRegular" size={28} color="#94A3B8" />
               <AppText variant="body" color="muted" style={styles.emptyReviewsText}>
@@ -750,6 +775,23 @@ export const PlaceDetailScreen: React.FC = () => {
                 <AppText variant="body" color="sub" style={{ marginTop: 8 }}>
                   Đang tải danh sách chuyến đi...
                 </AppText>
+              </View>
+            ) : tripsError ? (
+              <View style={styles.modalEmptyTrips}>
+                <AppText variant="bodyMedium" color="main">
+                  Không tải được danh sách chuyến đi
+                </AppText>
+                <AppText variant="caption" color="sub" style={styles.emptyTripsSub}>
+                  Vui lòng kiểm tra kết nối mạng và thử lại.
+                </AppText>
+                <AppButton
+                  title="Thử lại"
+                  variant="secondary"
+                  size="sm"
+                  fullWidth={false}
+                  onPress={handleOpenPlanModal}
+                  style={styles.retryButton}
+                />
               </View>
             ) : myTrips.length === 0 ? (
               <View style={styles.modalEmptyTrips}>
@@ -1065,6 +1107,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: colors.background.subtle,
+  },
+  retryButton: {
+    marginTop: 12,
+    alignSelf: 'center',
   },
   heroPlaceholder: {
     backgroundColor: '#DCE7F7',
