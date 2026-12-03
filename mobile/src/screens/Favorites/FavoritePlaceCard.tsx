@@ -1,25 +1,18 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faHeart } from '@fortawesome/free-solid-svg-icons';
 import { AppText, AppIcon } from '@components/common';
-import type { AppIconName } from '@components/common';
+import { PlaceImage } from '@components/PlaceImage';
 import { colors, fontFamilies, shadows } from '@theme';
 import type { Place, PlaceItemType } from '@appTypes';
 
-// Tên hiển thị và icon theo loại địa điểm
+// Tên hiển thị theo loại địa điểm
 const TYPE_LABELS: Record<PlaceItemType, string> = {
   Attraction: 'Tham quan',
   Hotel: 'Khách sạn',
   Restaurant: 'Nhà hàng',
   Cafe: 'Quán cafe',
-};
-
-const TYPE_ICONS: Record<PlaceItemType, AppIconName> = {
-  Attraction: 'compass',
-  Hotel: 'hotel',
-  Restaurant: 'utensils',
-  Cafe: 'cafe',
 };
 
 // Lấy tên thành phố: backend trả city dạng object { _id, name }
@@ -70,13 +63,8 @@ export const FavoritePlaceCard: React.FC<FavoritePlaceCardProps> = ({
     <TouchableOpacity style={styles.card} activeOpacity={0.88} onPress={onPress}>
       {/* Ảnh địa điểm */}
       <View style={styles.imageBox}>
-        {imageUrl ? (
-          <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
-        ) : (
-          <View style={[styles.image, styles.imagePlaceholder]}>
-            <AppIcon name={TYPE_ICONS[type]} size={26} color="#5B7DB1" />
-          </View>
-        )}
+        {/* Không có ảnh / ảnh lỗi thì hiện ảnh tạm */}
+        <PlaceImage uri={imageUrl} style={styles.image} iconSize={30} />
 
         {/* Nút bỏ lưu */}
         <TouchableOpacity
@@ -149,11 +137,6 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
-  },
-  imagePlaceholder: {
-    backgroundColor: '#DCE7F7',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   heartButton: {
     position: 'absolute',

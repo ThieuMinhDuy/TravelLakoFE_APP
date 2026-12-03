@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image, FlatList } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import { AppText } from '@components/common';
+import { PlaceImage } from '@components/PlaceImage';
 import { shadows, fontFamilies } from '@theme';
 import type { City } from '@appTypes';
 
@@ -29,11 +30,7 @@ export const WhereToVisitSection: React.FC<WhereToVisitSectionProps> = ({
       >
         {/* City Circular Image - Chuẩn Figma radius 32 */}
         <View style={[styles.avatarWrapper, isSelected && styles.avatarWrapperActive]}>
-          <Image
-            source={{ uri: item.image }}
-            style={styles.avatarImage}
-            resizeMode="cover"
-          />
+          <PlaceImage uri={item.image} style={styles.avatarImage} iconSize={20} />
         </View>
 
         {/* City Name */}

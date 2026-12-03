@@ -3,7 +3,6 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Image,
   FlatList,
   ActivityIndicator,
 } from 'react-native';
@@ -11,6 +10,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { AppText, AppIcon } from '@components/common';
+import { PlaceImage } from '@components/PlaceImage';
 import { shadows, fontFamilies } from '@theme';
 import type { Place } from '@appTypes';
 
@@ -49,14 +49,12 @@ export const PopularDestinationsSection: React.FC<PopularDestinationsSectionProp
         activeOpacity={0.9}
         onPress={() => onPlacePress(item)}
       >
-        {/* Ảnh địa điểm từ API; không có ảnh thì ô xanh nhạt (không dùng ảnh mẫu) */}
-        {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.cardImage} resizeMode="cover" />
-        ) : (
-          <View style={[styles.cardImage, styles.imagePlaceholder]}>
-            <AppIcon name="compass" size={36} color="#5B7DB1" />
-          </View>
-        )}
+        {/* Ảnh địa điểm từ API; không có ảnh / ảnh lỗi thì hiện ảnh tạm */}
+        <PlaceImage
+          uri={imageUri}
+          style={[styles.cardImage, styles.imagePlaceholderOffset]}
+          iconSize={44}
+        />
 
         {/* Nút yêu thích: tim rỗng = chưa lưu, tim đỏ = đã lưu */}
         <TouchableOpacity
@@ -198,10 +196,8 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
   },
-  imagePlaceholder: {
-    backgroundColor: '#DCE7F7',
-    alignItems: 'center',
-    justifyContent: 'center',
+  // Đẩy icon ảnh tạm lên trên một chút để không bị khối tên địa điểm che
+  imagePlaceholderOffset: {
     paddingBottom: 90,
   },
   exportButton: {

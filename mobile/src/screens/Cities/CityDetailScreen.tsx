@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   StyleSheet,
-  Image,
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect, RouteProp } from '@react-navigation/native';
 import { ScreenWrapper, AppText, AppIcon, EmptyState } from '@components/common';
+import { PlaceImage } from '@components/PlaceImage';
 import type { AppIconName } from '@components/common';
 import { colors, fontFamilies, shadows } from '@theme';
 import { SCREEN_NAMES } from '@constants/screenNames';
@@ -257,14 +257,8 @@ export const CityDetailScreen: React.FC = () => {
       }
     >
       {/* 1. Ảnh thành phố */}
-      {city.image ? (
-        <Image source={{ uri: city.image }} style={styles.cover} resizeMode="cover" />
-      ) : (
-        <View style={[styles.cover, styles.coverPlaceholder]}>
-          <AppIcon name="location" size={34} color="#5B7DB1" />
-          <AppText style={styles.coverPlaceholderText}>Chưa có ảnh</AppText>
-        </View>
-      )}
+      {/* Không có ảnh / ảnh lỗi thì hiện ảnh tạm */}
+      <PlaceImage uri={city.image} style={styles.cover} iconSize={44} />
 
       {/* 2. Tên thành phố */}
       <AppText style={styles.cityName}>{city.name}</AppText>
@@ -390,16 +384,6 @@ const styles = StyleSheet.create({
     height: 230,
     borderRadius: 26,
     backgroundColor: '#DCE7F7',
-  },
-  coverPlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  coverPlaceholderText: {
-    fontFamily: fontFamilies.sfProText.medium,
-    fontSize: 13,
-    color: '#5B7DB1',
-    marginTop: 8,
   },
   cityName: {
     fontFamily: fontFamilies.sfProDisplay.bold,

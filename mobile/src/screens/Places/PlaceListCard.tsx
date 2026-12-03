@@ -1,26 +1,19 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { AppText, AppIcon } from '@components/common';
-import type { AppIconName } from '@components/common';
+import { PlaceImage } from '@components/PlaceImage';
 import { colors, fontFamilies, shadows } from '@theme';
 import type { Place, PlaceItemType } from '@appTypes';
 
-// Tên hiển thị và icon theo loại địa điểm
+// Tên hiển thị theo loại địa điểm
 const TYPE_LABELS: Record<PlaceItemType, string> = {
   Attraction: 'Tham quan',
   Hotel: 'Khách sạn',
   Restaurant: 'Nhà hàng',
   Cafe: 'Quán cafe',
-};
-
-const TYPE_ICONS: Record<PlaceItemType, AppIconName> = {
-  Attraction: 'compass',
-  Hotel: 'hotel',
-  Restaurant: 'utensils',
-  Cafe: 'cafe',
 };
 
 // Giá hiển thị theo loại địa điểm, không có giá thì trả về chuỗi rỗng
@@ -62,13 +55,8 @@ export const PlaceListCard: React.FC<PlaceListCardProps> = ({
   return (
     <TouchableOpacity style={styles.card} activeOpacity={0.88} onPress={onPress}>
       {/* Ảnh địa điểm */}
-      {imageUrl ? (
-        <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
-      ) : (
-        <View style={[styles.image, styles.imagePlaceholder]}>
-          <AppIcon name={TYPE_ICONS[type]} size={24} color="#5B7DB1" />
-        </View>
-      )}
+      {/* Không có ảnh / ảnh lỗi thì hiện ảnh tạm */}
+      <PlaceImage uri={imageUrl} style={styles.image} iconSize={26} />
 
       {/* Thông tin */}
       <View style={styles.body}>
@@ -142,11 +130,6 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 16,
-  },
-  imagePlaceholder: {
-    backgroundColor: '#DCE7F7',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   body: {
     flex: 1,

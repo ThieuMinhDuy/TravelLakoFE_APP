@@ -17,6 +17,7 @@ import {
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppButton, AppIcon, AppTextInput } from '@components/common';
+import { PlaceImage } from '@components/PlaceImage';
 import type { AppIconName } from '@components/common';
 import { colors, fontFamilies } from '@theme';
 import { RootStackParamList } from '@navigation/types';
@@ -426,19 +427,12 @@ export const PlaceDetailScreen: React.FC = () => {
       >
         {/* 2. Hero Cover Image with Rounded Corners */}
         <View style={styles.heroContainer}>
-          {images.length > 0 ? (
-            <Image
-              source={{ uri: images[selectedPhotoIndex] || images[0] }}
-              style={styles.heroImage}
-              resizeMode="cover"
-            />
-          ) : (
-            // Địa điểm chưa có ảnh: ô xanh nhạt + icon theo loại (không dùng ảnh mẫu)
-            <View style={[styles.heroImage, styles.heroPlaceholder]}>
-              <AppIcon name={PLACE_TYPE_ICONS[placeType]} size={36} color="#5B7DB1" />
-              <AppText style={styles.heroPlaceholderText}>Chưa có ảnh</AppText>
-            </View>
-          )}
+          {/* Địa điểm chưa có ảnh / ảnh lỗi: hiện ảnh tạm (không dùng ảnh mẫu) */}
+          <PlaceImage
+            uri={images[selectedPhotoIndex] || images[0]}
+            style={styles.heroImage}
+            iconSize={56}
+          />
 
           {/* Nút yêu thích (trái tim) */}
           <TouchableOpacity
@@ -606,7 +600,7 @@ export const PlaceDetailScreen: React.FC = () => {
                       isSelected && styles.thumbnailSelected,
                     ]}
                   >
-                    <Image source={{ uri: imgUri }} style={styles.thumbnailImage} />
+                    <PlaceImage uri={imgUri} style={styles.thumbnailImage} iconSize={20} />
                   </TouchableOpacity>
                 );
               })}
@@ -1040,10 +1034,11 @@ export const PlaceDetailScreen: React.FC = () => {
             showsHorizontalScrollIndicator={false}
             renderItem={({ item }) => (
               <View style={styles.photoViewerSlide}>
-                <Image
-                  source={{ uri: item }}
+                <PlaceImage
+                  uri={item}
                   style={styles.photoViewerImage}
                   resizeMode="contain"
+                  iconSize={64}
                 />
               </View>
             )}
@@ -1111,17 +1106,6 @@ const styles = StyleSheet.create({
   retryButton: {
     marginTop: 12,
     alignSelf: 'center',
-  },
-  heroPlaceholder: {
-    backgroundColor: '#DCE7F7',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroPlaceholderText: {
-    fontFamily: fontFamilies.sfProText.medium,
-    fontSize: 13,
-    color: '#5B7DB1',
-    marginTop: 8,
   },
   mapAddressText: {
     marginTop: 4,

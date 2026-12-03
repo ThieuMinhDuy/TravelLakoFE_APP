@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { AppText, AppIcon } from '@components/common';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { AppText } from '@components/common';
+import { PlaceImage } from '@components/PlaceImage';
 import { fontFamilies, shadows } from '@theme';
 import type { City } from '@appTypes';
 
@@ -13,13 +14,8 @@ interface CityCardProps {
 export const CityCard: React.FC<CityCardProps> = ({ city, onPress }) => {
   return (
     <TouchableOpacity style={styles.card} activeOpacity={0.88} onPress={onPress}>
-      {city.image ? (
-        <Image source={{ uri: city.image }} style={styles.image} resizeMode="cover" />
-      ) : (
-        <View style={[styles.image, styles.placeholder]}>
-          <AppIcon name="location" size={28} color="#5B7DB1" />
-        </View>
-      )}
+      {/* Không có ảnh / ảnh lỗi thì hiện ảnh tạm */}
+      <PlaceImage uri={city.image} style={[styles.image, styles.placeholderOffset]} iconSize={32} />
 
       {/* Dải tên thành phố */}
       <View style={styles.nameBar}>
@@ -49,9 +45,8 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  placeholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
+  // Đẩy icon ảnh tạm lên trên để không bị dải tên thành phố che
+  placeholderOffset: {
     paddingBottom: 40,
   },
   nameBar: {

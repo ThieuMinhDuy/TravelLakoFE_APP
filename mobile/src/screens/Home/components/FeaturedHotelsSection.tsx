@@ -4,12 +4,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   FlatList,
-  Image,
 } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { AppText, AppIcon } from '@components/common';
+import { PlaceImage } from '@components/PlaceImage';
 import { colors, fontFamilies, shadows } from '@theme';
 import type { Place } from '@appTypes';
 
@@ -53,17 +53,9 @@ export const FeaturedHotelsSection: React.FC<FeaturedHotelsSectionProps> = ({
       >
         {/* Cover Image */}
         <View style={styles.imageContainer}>
-          {imageUrl ? (
-            <Image
-              source={{ uri: imageUrl }}
-              style={styles.cardImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={[styles.cardImage, styles.placeholderImage]}>
-              <AppIcon name="hotel" size={32} color={colors.text.muted} />
-            </View>
-          )}
+          {/* Không có ảnh / ảnh lỗi thì hiện ảnh tạm */}
+          <PlaceImage uri={imageUrl} style={styles.cardImage} />
+
 
           {/* Hạng sao khách sạn (chỉ hiện khi API có) */}
           {item.stars ? (
@@ -230,10 +222,6 @@ const styles = StyleSheet.create({
   cardImage: {
     width: '100%',
     height: '100%',
-  },
-  placeholderImage: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   starBadge: {
     position: 'absolute',
