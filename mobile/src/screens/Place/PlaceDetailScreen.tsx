@@ -707,16 +707,18 @@ export const PlaceDetailScreen: React.FC = () => {
               const avatarUri = isMine
                 ? (userProfile?.avatar || rev.user?.avatar)
                 : rev.user?.avatar;
+              // Tên người viết (dùng cho dòng tên và chữ cái đầu của avatar)
+              const reviewerName = isMine
+                ? (userProfile?.name || rev.user?.name || 'Bạn')
+                : (rev.user?.name || 'Du khách');
 
               return (
                 <View key={rev._id} style={styles.reviewCard}>
                   <View style={styles.reviewHeader}>
-                    <AvatarImage uri={avatarUri} style={styles.reviewAvatar} />
+                    <AvatarImage uri={avatarUri} name={reviewerName} style={styles.reviewAvatar} />
                     <View style={styles.reviewUserInfo}>
                       <AppText variant="bodyBold" color="main">
-                        {isMine
-                          ? (userProfile?.name || rev.user?.name || 'Bạn')
-                          : (rev.user?.name || 'Du khách')}
+                        {reviewerName}
                       </AppText>
                       <AppText variant="caption" color="muted">
                         {new Date(rev.createdAt).toLocaleDateString('vi-VN')}
@@ -955,7 +957,11 @@ export const PlaceDetailScreen: React.FC = () => {
 
             {/* Thông tin tài khoản người dùng từ /auth/profile */}
             <View style={styles.reviewerInfoCard}>
-              <AvatarImage uri={userProfile?.avatar} style={styles.reviewerAvatar} />
+              <AvatarImage
+                uri={userProfile?.avatar}
+                name={userProfile?.name}
+                style={styles.reviewerAvatar}
+              />
               <View style={styles.reviewerTextGroup}>
                 <AppText variant="bodyBold" color="main">
                   {userProfile?.name || 'Tài khoản của bạn'}

@@ -22,7 +22,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ favoriteCount, onFavorit
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, updateUser } = useAuthStore();
   const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatar || null);
-  const [userName, setUserName] = useState<string>(user?.name || 'bạn');
+  const [userName, setUserName] = useState<string>(user?.name || '');
 
   // Lấy avatar và thông tin người dùng từ API /auth/profile
   useEffect(() => {
@@ -59,11 +59,11 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ favoriteCount, onFavorit
       {/* Left: User Greeting & Avatar */}
       <View style={styles.userInfoWrapper}>
         <View style={styles.avatarBorder}>
-          <AvatarImage uri={avatarUri} style={styles.avatar} />
+          <AvatarImage uri={avatarUri} name={userName} style={styles.avatar} />
         </View>
         <View style={styles.textWrapper}>
           <AppText style={styles.greetingText}>
-            Xin chào, {userName}
+            Xin chào, {userName || 'bạn'}
           </AppText>
         </View>
       </View>
@@ -123,9 +123,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadows.sm,
   },
+  // Kích thước cố định (khung 48 trừ viền) để chữ cái đầu có cỡ chữ đúng khi chưa có ảnh
   avatar: {
-    width: '100%',
-    height: '100%',
+    width: 45,
+    height: 45,
+    borderRadius: 22.5,
   },
   textWrapper: {
     marginLeft: 12,
