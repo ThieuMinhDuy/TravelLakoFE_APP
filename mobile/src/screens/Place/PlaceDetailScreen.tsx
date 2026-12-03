@@ -139,12 +139,16 @@ export const PlaceDetailScreen: React.FC = () => {
   // Kiểm tra địa điểm này đã được lưu yêu thích chưa (GET /api/favorites)
   useEffect(() => {
     const checkFavorite = async () => {
-      const favorites = await favoriteService.getFavorites();
-      const found = favorites.find((fav) => {
-        const favPlaceId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
-        return favPlaceId === placeId;
-      });
-      setFavoriteId(found ? found._id : null);
+      try {
+        const favorites = await favoriteService.getFavorites();
+        const found = favorites.find((fav) => {
+          const favPlaceId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
+          return favPlaceId === placeId;
+        });
+        setFavoriteId(found ? found._id : null);
+      } catch {
+        // Lỗi mạng: giữ trạng thái tim hiện tại
+      }
     };
     checkFavorite();
   }, [placeId]);
@@ -216,7 +220,7 @@ export const PlaceDetailScreen: React.FC = () => {
     if (place.price) {
       return `~${place.price.toLocaleString('vi-VN')} đ`;
     }
-    return 'Liên hệ';
+    return 'Chưa có giá tham khảo';
   }, [place]);
 
   // Tên thành phố (placeService đã tách city populate thành city ID + cityName)
@@ -392,7 +396,7 @@ export const PlaceDetailScreen: React.FC = () => {
         </TouchableOpacity>
 
         <AppText variant="h3" color="main" style={styles.headerTitle}>
-          Details
+          Chi tiết
         </AppText>
 
         <View style={styles.headerRightPlaceholder} />
@@ -511,7 +515,7 @@ export const PlaceDetailScreen: React.FC = () => {
         {/* 6. Description Section with Read more toggle */}
         <View style={styles.sectionContainer}>
           <AppText variant="h3" color="main" style={styles.sectionTitle}>
-            Description
+            Mô tả
           </AppText>
 
           <AppText
@@ -530,7 +534,7 @@ export const PlaceDetailScreen: React.FC = () => {
               style={styles.readMoreButton}
             >
               <AppText variant="bodyMedium" color="primary" style={styles.readMoreText}>
-                {isDescriptionExpanded ? 'Thu gọn' : 'Read more'}
+                {isDescriptionExpanded ? 'Thu gọn' : 'Xem thêm'}
               </AppText>
             </TouchableOpacity>
           )}
@@ -565,7 +569,7 @@ export const PlaceDetailScreen: React.FC = () => {
           <View style={styles.sectionContainer}>
             <View style={styles.sectionHeaderRow}>
               <AppText variant="h3" color="main" style={styles.sectionTitle}>
-                Photos
+                Hình ảnh
               </AppText>
 
               <TouchableOpacity
@@ -573,7 +577,7 @@ export const PlaceDetailScreen: React.FC = () => {
                 onPress={() => setIsPhotoViewerVisible(true)}
               >
                 <AppText variant="bodyMedium" color="primary" style={styles.seeAllText}>
-                  See all ({images.length})
+                  Xem tất cả ({images.length})
                 </AppText>
               </TouchableOpacity>
             </View>
@@ -608,7 +612,7 @@ export const PlaceDetailScreen: React.FC = () => {
           <View style={styles.sectionHeaderRow}>
             <View style={styles.reviewsTitleGroup}>
               <AppText variant="h3" color="main" style={styles.sectionTitle}>
-                Reviews
+                Đánh giá
               </AppText>
               <AppText variant="body" color="sub" style={styles.reviewsSubtitle}>
                 {calculatedRating
@@ -710,7 +714,7 @@ export const PlaceDetailScreen: React.FC = () => {
       {/* 9. Bottom CTA Button ("Add to plan") */}
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <AppButton
-          title="Add to plan"
+          title="Thêm vào lịch trình"
           variant="primary"
           size="lg"
           fullWidth
@@ -947,6 +951,8 @@ export const PlaceDetailScreen: React.FC = () => {
               onChangeText={setReviewComment}
               multiline
               numberOfLines={4}
+              maxLength={3000}
+              helperText={`${reviewComment.length}/3000 ký tự`}
               containerStyle={{ marginTop: 6 }}
               style={{ minHeight: 90, textAlignVertical: 'top' }}
             />

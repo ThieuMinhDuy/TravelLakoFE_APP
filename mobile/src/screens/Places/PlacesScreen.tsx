@@ -60,9 +60,12 @@ export const PlacesScreen: React.FC = () => {
   const [places, setPlaces] = useState<Place[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
   // Map: placeId -> favoriteId (để biết địa điểm nào đã lưu và xóa đúng bản ghi)
   const [favoriteMap, setFavoriteMap] = useState<Map<string, string>>(new Map());
+  // Địa điểm đang lưu / bỏ lưu (chặn bấm tim liên tục)
+  const [savingPlaceId, setSavingPlaceId] = useState<string | null>(null);
 
   // ---------------------------------------------------------------------------
   // Tải danh sách địa điểm theo bộ lọc
@@ -77,23 +80,28 @@ export const PlacesScreen: React.FC = () => {
     // "Tất cả" thì gọi cả 4 loại, còn lại chỉ gọi 1 loại
     const types: PlaceType[] = currentFilters.type === 'all' ? ALL_TYPES : [currentFilters.type];
 
-    const results = await Promise.all(
-      types.map((type) =>
-        placeService.getPlaces(type, {
-          city,
-          // Điểm tham quan dùng minFee/maxFee, các loại khác dùng minPrice/maxPrice
-          minFee: type === 'attraction' ? minPrice : undefined,
-          maxFee: type === 'attraction' ? maxPrice : undefined,
-          minPrice: type !== 'attraction' ? minPrice : undefined,
-          maxPrice: type !== 'attraction' ? maxPrice : undefined,
-          // Hạng sao chỉ cho khách sạn, loại ẩm thực chỉ cho nhà hàng
-          stars: type === 'hotel' ? currentFilters.stars || undefined : undefined,
-          cuisineType: type === 'restaurant' ? currentFilters.cuisineType || undefined : undefined,
-        }),
-      ),
-    );
-
-    setPlaces(results.flat());
+    try {
+      const results = await Promise.all(
+        types.map((type) =>
+          placeService.getPlaces(type, {
+            city,
+            // Điểm tham quan dùng minFee/maxFee, các loại khác dùng minPrice/maxPrice
+            minFee: type === 'attraction' ? minPrice : undefined,
+            maxFee: type === 'attraction' ? maxPrice : undefined,
+            minPrice: type !== 'attraction' ? minPrice : undefined,
+            maxPrice: type !== 'attraction' ? maxPrice : undefined,
+            // Hạng sao chỉ cho khách sạn, loại ẩm thực chỉ cho nhà hàng
+            stars: type === 'hotel' ? currentFilters.stars || undefined : undefined,
+            cuisineType:
+              type === 'restaurant' ? currentFilters.cuisineType || undefined : undefined,
+          }),
+        ),
+      );
+      setPlaces(results.flat());
+      setHasError(false);
+    } catch {
+      setHasError(true);
+    }
     setIsLoading(false);
     setIsRefreshing(false);
   }, []);
@@ -125,15 +133,19 @@ export const PlacesScreen: React.FC = () => {
   // Yêu thích
   // ---------------------------------------------------------------------------
   const loadFavorites = useCallback(async () => {
-    const favorites = await favoriteService.getFavorites();
-    const map = new Map<string, string>();
-    favorites.forEach((fav) => {
-      const placeId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
-      if (placeId) {
-        map.set(placeId, fav._id);
-      }
-    });
-    setFavoriteMap(map);
+    try {
+      const favorites = await favoriteService.getFavorites();
+      const map = new Map<string, string>();
+      favorites.forEach((fav) => {
+        const placeId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
+        if (placeId) {
+          map.set(placeId, fav._id);
+        }
+      });
+      setFavoriteMap(map);
+    } catch {
+      // Lỗi mạng: giữ trạng thái tim hiện tại
+    }
   }, []);
 
   // Mỗi lần mở màn thì tải lại yêu thích (để khớp với Home / màn Yêu thích)
@@ -144,6 +156,10 @@ export const PlacesScreen: React.FC = () => {
   );
 
   const handleFavoritePress = async (place: Place) => {
+    // Đang lưu / bỏ lưu địa điểm này thì bỏ qua lần bấm mới
+    if (savingPlaceId === place._id) return;
+    setSavingPlaceId(place._id);
+
     const favoriteId = favoriteMap.get(place._id);
 
     if (favoriteId) {
@@ -170,6 +186,8 @@ export const PlacesScreen: React.FC = () => {
         Alert.alert('Lỗi', 'Không thể lưu địa điểm, vui lòng thử lại.');
       }
     }
+
+    setSavingPlaceId(null);
   };
 
   // ---------------------------------------------------------------------------
@@ -290,6 +308,17 @@ export const PlacesScreen: React.FC = () => {
           <ActivityIndicator size="large" color={colors.primary.main} />
           <AppText style={styles.loadingText}>Đang tìm địa điểm...</AppText>
         </View>
+      ) : hasError ? (
+        <EmptyState
+          title="Không kết nối được máy chủ"
+          description="Vui lòng kiểm tra kết nối mạng và thử lại."
+          actionTitle="Thử lại"
+          onAction={() => {
+            setIsLoading(true);
+            loadPlaces(filters);
+          }}
+          style={styles.centerBox}
+        />
       ) : (
         <FlatList
           data={displayedPlaces}

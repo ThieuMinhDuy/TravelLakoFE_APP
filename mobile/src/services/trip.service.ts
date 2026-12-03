@@ -42,7 +42,11 @@ export const tripService = {
       await apiClient.post(API_URLS.TRIPS.ADD_PLACE(tripId), payload);
       return true;
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Không thể thêm địa điểm vào chuyến đi';
+      // Interceptor đã chuẩn hoá lỗi thành ApiError { message } (message lấy từ backend)
+      const message =
+        error?.message ||
+        error?.response?.data?.message ||
+        'Không thể thêm địa điểm vào chuyến đi';
       throw new Error(message);
     }
   },

@@ -1,11 +1,8 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import {
-  StyleSheet,
-  RefreshControl,
-} from 'react-native';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { View, StyleSheet, RefreshControl, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { ScreenWrapper } from '@components/common';
-import { colors } from '@theme';
+import { ScreenWrapper, AppText, EmptyState } from '@components/common';
+import { colors, fontFamilies } from '@theme';
 import {
   HomeHeader,
   HomeHero,
@@ -22,6 +19,17 @@ import { SCREEN_NAMES } from '@constants/screenNames';
 import type { City, Place, FilterState } from '@appTypes';
 import { DEFAULT_FILTER_STATE } from '@appTypes';
 
+// Tên loại địa điểm để hiện trong dòng "Đang lọc"
+const TYPE_LABELS: Record<FilterState['type'], string> = {
+  all: '',
+  attraction: 'Tham quan',
+  hotel: 'Khách sạn',
+  restaurant: 'Nhà hàng',
+  cafe: 'Quán cafe',
+};
+
+const formatMoney = (value: number) => `${value.toLocaleString('vi-VN')}đ`;
+
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
 
@@ -31,131 +39,98 @@ export const HomeScreen: React.FC = () => {
   const [hotels, setHotels] = useState<Place[]>([]);
   const [restaurants, setRestaurants] = useState<Place[]>([]);
   const [cafes, setCafes] = useState<Place[]>([]);
+
   // Map: placeId -> favoriteId (_id bản ghi favorite, cần để gọi DELETE /favorites/:id)
   const [favoriteMap, setFavoriteMap] = useState<Map<string, string>>(new Map());
   const favoriteIds = useMemo(() => new Set(favoriteMap.keys()), [favoriteMap]);
-  // Các placeId đang chờ API favorite (chặn bấm liên tục)
-  const pendingFavoriteRef = useRef<Set<string>>(new Set());
-
-  // Đếm số lần tải danh sách địa điểm: chỉ áp dụng kết quả của request mới nhất
-  const placesRequestIdRef = useRef(0);
+  // Địa điểm đang lưu / bỏ lưu (chặn bấm tim liên tục)
+  const [savingPlaceId, setSavingPlaceId] = useState<string | null>(null);
 
   // State bộ lọc và tìm kiếm
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
   const [activeFilters, setActiveFilters] = useState<FilterState>(DEFAULT_FILTER_STATE);
 
-  // State loading & pull-to-refresh
+  // State loading & lỗi
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlacesLoading, setIsPlacesLoading] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
-    /**
-     * Tải dữ liệu địa điểm theo bộ lọc (tìm kiếm theo từ khóa đã chuyển sang màn Places):
-     * 1. GET /places/search?city={cityId} -> chỉ chọn thành phố, không kèm bộ lọc khác
-     * 2. GET /places/{type}?city=...&stars=...&minPrice=...&maxPrice=...&minFee=...&maxFee=...&cuisineType=... -> Filtered list
-     */
-    const loadPlacesWithFilters = useCallback(async (filters: FilterState) => {
-      const requestId = ++placesRequestIdRef.current;
-      const isStale = () => requestId !== placesRequestIdRef.current;
-      setIsPlacesLoading(true);
-      try {
-          const cityId = filters.city || undefined;
-          const minPrice = filters.minPrice > 0 ? filters.minPrice : undefined;
-          const maxPrice = filters.maxPrice < 10000000 ? filters.maxPrice : undefined;
+  // ---------------------------------------------------------------------------
+  // Tải dữ liệu
+  // ---------------------------------------------------------------------------
 
-          // 1. Chỉ chọn thành phố (không kèm bộ lọc giá/sao/loại):
-          // Gọi API GET /places/search?city={city}
-          const hasSpecificFilter =
-            filters.stars !== null ||
-            minPrice !== undefined ||
-            maxPrice !== undefined ||
-            filters.cuisineType !== null ||
-            filters.type !== 'all';
+  /**
+   * Tải địa điểm theo bộ lọc:
+   * 1. Chỉ chọn thành phố (không kèm bộ lọc khác) -> GET /places/search?city=...
+   * 2. Có bộ lọc -> GET /places/{type}?city=...&stars=...&minPrice=...&maxPrice=...&minFee=...&maxFee=...&cuisineType=...
+   */
+  const loadPlacesWithFilters = useCallback(async (filters: FilterState) => {
+    setIsPlacesLoading(true);
+    try {
+      const cityId = filters.city || undefined;
+      const minPrice = filters.minPrice > 0 ? filters.minPrice : undefined;
+      const maxPrice =
+        filters.maxPrice < DEFAULT_FILTER_STATE.maxPrice ? filters.maxPrice : undefined;
 
-          if (!hasSpecificFilter && cityId) {
-            const categorized = await placeService.searchPlacesCategorized({
-              city: cityId,
-            });
-            if (isStale()) return;
-            setPlaces(categorized.attractions);
-            setHotels(categorized.hotels);
-            setRestaurants(categorized.restaurants);
-            setCafes(categorized.cafes);
-            return;
-          }
+      const hasSpecificFilter =
+        filters.stars !== null ||
+        minPrice !== undefined ||
+        maxPrice !== undefined ||
+        filters.cuisineType !== null ||
+        filters.type !== 'all';
 
-        // 2. Trường hợp áp dụng bộ lọc: Gọi API GET /places/{type} kèm query params tương ứng theo Swagger
-        const shouldFetchAttractions =
-          filters.type === 'all' || filters.type === 'attraction';
-        const shouldFetchHotels =
-          filters.type === 'all' || filters.type === 'hotel';
-        const shouldFetchRestaurants =
-          filters.type === 'all' || filters.type === 'restaurant';
-        const shouldFetchCafes =
-          filters.type === 'all' || filters.type === 'cafe';
-
+      if (!hasSpecificFilter && cityId) {
+        const categorized = await placeService.searchPlacesCategorized({ city: cityId });
+        setPlaces(categorized.attractions);
+        setHotels(categorized.hotels);
+        setRestaurants(categorized.restaurants);
+        setCafes(categorized.cafes);
+      } else {
+        const isAll = filters.type === 'all';
         const [fetchedAttractions, fetchedHotels, fetchedRestaurants, fetchedCafes] =
           await Promise.all([
-            shouldFetchAttractions
-              ? placeService.getPlaces('attraction', {
-                city: cityId,
-                minFee: minPrice,
-                maxFee: maxPrice,
-              })
+            isAll || filters.type === 'attraction'
+              ? placeService.getPlaces('attraction', { city: cityId, minFee: minPrice, maxFee: maxPrice })
               : Promise.resolve([]),
-            shouldFetchHotels
+            isAll || filters.type === 'hotel'
               ? placeService.getHotels({
-                city: cityId,
-                stars: filters.stars || undefined,
-                minPrice,
-                maxPrice,
-              })
+                  city: cityId,
+                  stars: filters.stars || undefined,
+                  minPrice,
+                  maxPrice,
+                })
               : Promise.resolve([]),
-            shouldFetchRestaurants
+            isAll || filters.type === 'restaurant'
               ? placeService.getRestaurants({
-                city: cityId,
-                cuisineType: filters.cuisineType || undefined,
-                minPrice,
-                maxPrice,
-              })
+                  city: cityId,
+                  cuisineType: filters.cuisineType || undefined,
+                  minPrice,
+                  maxPrice,
+                })
               : Promise.resolve([]),
-            shouldFetchCafes
-              ? placeService.getCafes({
-                city: cityId,
-                minPrice,
-                maxPrice,
-              })
+            isAll || filters.type === 'cafe'
+              ? placeService.getCafes({ city: cityId, minPrice, maxPrice })
               : Promise.resolve([]),
           ]);
 
-        if (isStale()) return;
         setPlaces(fetchedAttractions);
         setHotels(fetchedHotels);
         setRestaurants(fetchedRestaurants);
         setCafes(fetchedCafes);
-      } catch (error) {
-        console.warn('Lỗi khi tải dữ liệu địa điểm:', error);
-      } finally {
-        if (!isStale()) {
-          setIsPlacesLoading(false);
-        }
       }
-    }, []);
+    } catch {
+      Alert.alert('Lỗi', 'Không tải được địa điểm. Vui lòng kiểm tra kết nối và thử lại.');
+    }
+    setIsPlacesLoading(false);
+  }, []);
 
-    // Tải dữ liệu ban đầu
-    const loadInitialData = useCallback(async () => {
-      // Huỷ hiệu lực các request lọc đang chạy dở để không ghi đè dữ liệu ban đầu
-      const requestId = ++placesRequestIdRef.current;
-      setIsPlacesLoading(false);
-      try {
-        const [
-          fetchedCities,
-          fetchedAttractions,
-          fetchedHotels,
-          fetchedRestaurants,
-          fetchedCafes,
-        ] = await Promise.all([
+  // Tải dữ liệu ban đầu: thành phố + 4 loại địa điểm
+  const loadInitialData = useCallback(async () => {
+    try {
+      const [fetchedCities, fetchedAttractions, fetchedHotels, fetchedRestaurants, fetchedCafes] =
+        await Promise.all([
           cityService.getCities(),
           placeService.getPlaces('attraction'),
           placeService.getHotels(),
@@ -163,28 +138,26 @@ export const HomeScreen: React.FC = () => {
           placeService.getCafes(),
         ]);
 
-        setCities(fetchedCities);
-        if (requestId === placesRequestIdRef.current) {
-          setPlaces(fetchedAttractions);
-          setHotels(fetchedHotels);
-          setRestaurants(fetchedRestaurants);
-          setCafes(fetchedCafes);
-        }
-      } catch (error) {
-        console.warn('Lỗi khi tải dữ liệu Trang chủ:', error);
-      } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
-    }, []);
+      setCities(fetchedCities);
+      setPlaces(fetchedAttractions);
+      setHotels(fetchedHotels);
+      setRestaurants(fetchedRestaurants);
+      setCafes(fetchedCafes);
+      setHasError(false);
+    } catch {
+      setHasError(true);
+    }
+    setIsLoading(false);
+    setIsRefreshing(false);
+  }, []);
 
-    useEffect(() => {
-      loadInitialData();
-    }, [loadInitialData]);
+  useEffect(() => {
+    loadInitialData();
+  }, [loadInitialData]);
 
-    // Tải danh sách yêu thích (GET /api/favorites)
-    // Lưu map placeId -> favoriteId để biết địa điểm nào đã lưu và xoá đúng bản ghi
-    const loadFavorites = useCallback(async () => {
+  // Tải danh sách yêu thích (GET /api/favorites)
+  const loadFavorites = useCallback(async () => {
+    try {
       const fetchedFavorites = await favoriteService.getFavorites();
       const favMap = new Map<string, string>();
       fetchedFavorites.forEach((fav) => {
@@ -194,176 +167,157 @@ export const HomeScreen: React.FC = () => {
         }
       });
       setFavoriteMap(favMap);
-    }, []);
+    } catch {
+      // Lỗi mạng: giữ trạng thái tim hiện tại
+    }
+  }, []);
 
-    // Mỗi lần quay lại Home thì tải lại yêu thích
-    // (để thấy thay đổi vừa làm ở màn Yêu thích / Chi tiết địa điểm)
-    useFocusEffect(
-      useCallback(() => {
-        loadFavorites();
-      }, [loadFavorites]),
-    );
-
-    // Xử lý kéo thả làm mới (Pull-to-refresh)
-    const onRefresh = useCallback(() => {
-      setIsRefreshing(true);
-      setSelectedCityId(null);
-      setActiveFilters(DEFAULT_FILTER_STATE);
-      setSearchQuery('');
-      loadInitialData();
+  // Mỗi lần quay lại Home thì tải lại yêu thích
+  // (để thấy thay đổi vừa làm ở màn Yêu thích / Chi tiết địa điểm)
+  useFocusEffect(
+    useCallback(() => {
       loadFavorites();
-    }, [loadInitialData, loadFavorites]);
+    }, [loadFavorites]),
+  );
 
-    // Xử lý toggle yêu thích / bookmark
-    const handleBookmarkPress = async (place: Place) => {
-      const placeId = place._id;
-      if (pendingFavoriteRef.current.has(placeId)) return;
-      pendingFavoriteRef.current.add(placeId);
+  // Kéo để làm mới: xóa bộ lọc và tải lại từ đầu
+  const onRefresh = () => {
+    setIsRefreshing(true);
+    setSelectedCityId(null);
+    setActiveFilters(DEFAULT_FILTER_STATE);
+    setSearchQuery('');
+    loadInitialData();
+    loadFavorites();
+  };
 
-      const existingFavoriteId = favoriteMap.get(placeId);
-      // Giá trị tạm trong lúc chờ API thêm mới trả về _id thật
-      const PENDING_ID = '__pending__';
+  const handleRetry = () => {
+    setIsLoading(true);
+    loadInitialData();
+    loadFavorites();
+  };
 
-      try {
-        if (existingFavoriteId) {
-          // Optimistic: bỏ lưu ngay trên UI
-          setFavoriteMap((prev) => {
-            const next = new Map(prev);
-            next.delete(placeId);
-            return next;
-          });
-          const success =
-            existingFavoriteId !== PENDING_ID &&
-            (await favoriteService.removeFavorite(existingFavoriteId));
-          if (!success) {
-            // Rollback nếu API lỗi
-            setFavoriteMap((prev) => new Map(prev).set(placeId, existingFavoriteId));
-          }
-        } else {
-          // Optimistic: đánh dấu đã lưu ngay trên UI
-          setFavoriteMap((prev) => new Map(prev).set(placeId, PENDING_ID));
-          const itemType = place.itemType || 'Attraction';
-          const newFavoriteId = await favoriteService.addFavorite(itemType, placeId);
-          setFavoriteMap((prev) => {
-            const next = new Map(prev);
-            if (newFavoriteId) {
-              next.set(placeId, newFavoriteId);
-            } else {
-              next.delete(placeId); // Rollback nếu API lỗi
-            }
-            return next;
-          });
-        }
-      } finally {
-        pendingFavoriteRef.current.delete(placeId);
-      }
-    };
+  // ---------------------------------------------------------------------------
+  // Yêu thích
+  // ---------------------------------------------------------------------------
+  const handleBookmarkPress = async (place: Place) => {
+    // Đang lưu / bỏ lưu địa điểm này thì bỏ qua lần bấm mới
+    if (savingPlaceId === place._id) return;
+    setSavingPlaceId(place._id);
 
-    // Xử lý khi người dùng ấn vào 1 thành phố ở "Where would you like to visit?"
-    const handleCityPress = (city: City) => {
-      if (selectedCityId === city._id) {
-        // Hủy chọn thành phố
-        setSelectedCityId(null);
-        const updated = { ...activeFilters, city: null };
-        setActiveFilters(updated);
-        loadPlacesWithFilters(updated);
+    const favoriteId = favoriteMap.get(place._id);
+
+    if (favoriteId) {
+      // Đã lưu -> bỏ lưu
+      const success = await favoriteService.removeFavorite(favoriteId);
+      if (success) {
+        const newMap = new Map(favoriteMap);
+        newMap.delete(place._id);
+        setFavoriteMap(newMap);
       } else {
-        // Chọn thành phố mới
-        setSelectedCityId(city._id);
-        const updated = { ...activeFilters, city: city._id };
-        setActiveFilters(updated);
-        loadPlacesWithFilters(updated);
+        Alert.alert('Lỗi', 'Không thể bỏ lưu địa điểm, vui lòng thử lại.');
       }
-    };
-
-    // Xử lý mở màn hình bộ lọc
-    const handleOpenFilter = () => {
-      navigation.navigate('FilterScreen', {
-        currentFilters: {
-          ...activeFilters,
-          city: selectedCityId,
-        },
-        onApply: (newFilters: FilterState) => {
-          setActiveFilters(newFilters);
-          setSelectedCityId(newFilters.city);
-          loadPlacesWithFilters(newFilters);
-        },
-      });
-    };
-
-    /**
-     * Chuyển sang màn hình chi tiết địa điểm PlaceDetailScreen
-     */
-    const handlePlacePress = (place: Place) => {
-      const placeType = (place.itemType || 'Attraction') as 'Attraction' | 'Hotel' | 'Restaurant' | 'Cafe';
-      navigation.navigate(SCREEN_NAMES.PLACE_DETAIL as any, {
-        placeId: place._id,
-        placeType,
-        initialPlace: place,
-      });
-    };
-
-    // "Xem tất cả" -> mở màn danh sách địa điểm, lọc sẵn theo loại và thành phố đang chọn
-    const openPlacesScreen = (type: FilterState['type']) => {
-      navigation.navigate(SCREEN_NAMES.PLACES, {
-        type,
-        cityId: selectedCityId,
-      });
-    };
-
-    // Bấm Tìm trên bàn phím -> mở màn Places, tìm theo từ khóa (không dấu, cả tên thành phố)
-    const handleSearchSubmit = () => {
-      const keyword = searchQuery.trim();
-      if (!keyword) return;
-      navigation.navigate(SCREEN_NAMES.PLACES, {
-        keyword,
-        cityId: selectedCityId,
-      });
-    };
-
-    // Xử lý reset tất cả bộ lọc (nút trong trạng thái rỗng của Điểm đến thịnh hành)
-    const handleResetFilters = () => {
-      setSelectedCityId(null);
-      setActiveFilters(DEFAULT_FILTER_STATE);
-      setSearchQuery('');
-      loadPlacesWithFilters(DEFAULT_FILTER_STATE);
-    };
-
-    // Lấy đối tượng thành phố đang chọn (để hiển thị tiêu đề động)
-    const activeCity = useMemo(() => {
-      return cities.find((c) => c._id === selectedCityId) || null;
-    }, [cities, selectedCityId]);
-
-    // Tiêu đề động của Popular Destinations theo thành phố hoặc loại địa điểm đang lọc
-    const popularSectionTitle = useMemo(() => {
-      const citySuffix = activeCity ? ` tại ${activeCity.name}` : '';
-      if (activeFilters.type === 'hotel') {
-        return `Khách sạn nổi bật${citySuffix}`;
+    } else {
+      // Chưa lưu -> lưu
+      const newFavoriteId = await favoriteService.addFavorite(
+        place.itemType || 'Attraction',
+        place._id,
+      );
+      if (newFavoriteId) {
+        const newMap = new Map(favoriteMap);
+        newMap.set(place._id, newFavoriteId);
+        setFavoriteMap(newMap);
+      } else {
+        Alert.alert('Lỗi', 'Không thể lưu địa điểm, vui lòng thử lại.');
       }
-      if (activeFilters.type === 'restaurant') {
-        return `Nhà hàng nổi bật${citySuffix}`;
-      }
-      if (activeFilters.type === 'cafe') {
-        return `Quán cafe nổi bật${citySuffix}`;
-      }
-      if (activeCity) {
-        return `Nổi bật tại ${activeCity.name}`;
-      }
-      return 'Điểm đến thịnh hành';
-  }, [activeCity, activeFilters.type]);
+    }
 
-      // Danh sách hiển thị ở Popular Destinations
-      const displayedPlaces = useMemo(() => {
-        let baseList = places;
-        // Nếu lọc riêng Khách sạn / Nhà hàng / Quán Cafe thì Popular Destinations hiển thị luôn danh sách đó
-        if (baseList.length === 0) {
-          if (activeFilters.type === 'hotel') baseList = hotels;
-          else if (activeFilters.type === 'restaurant') baseList = restaurants;
-          else if (activeFilters.type === 'cafe') baseList = cafes;
-        }
+    setSavingPlaceId(null);
+  };
 
-        return baseList;
-      }, [places, hotels, restaurants, cafes, activeFilters.type]);
+  // ---------------------------------------------------------------------------
+  // Bộ lọc, thành phố, tìm kiếm
+  // ---------------------------------------------------------------------------
+
+  // Bấm 1 thành phố ở "Bạn muốn đi du lịch ở đâu?" -> lọc ngay tại Home
+  const handleCityPress = (city: City) => {
+    const newCityId = selectedCityId === city._id ? null : city._id;
+    const updated = { ...activeFilters, city: newCityId };
+    setSelectedCityId(newCityId);
+    setActiveFilters(updated);
+    loadPlacesWithFilters(updated);
+  };
+
+  // Mở màn hình bộ lọc
+  const handleOpenFilter = () => {
+    navigation.navigate(SCREEN_NAMES.FILTER, {
+      currentFilters: { ...activeFilters, city: selectedCityId },
+      onApply: (newFilters: FilterState) => {
+        setActiveFilters(newFilters);
+        setSelectedCityId(newFilters.city);
+        loadPlacesWithFilters(newFilters);
+      },
+    });
+  };
+
+  // Xóa toàn bộ bộ lọc
+  const handleResetFilters = () => {
+    setSelectedCityId(null);
+    setActiveFilters(DEFAULT_FILTER_STATE);
+    setSearchQuery('');
+    loadPlacesWithFilters(DEFAULT_FILTER_STATE);
+  };
+
+  // Bấm Tìm trên bàn phím -> mở màn Places, tìm theo từ khóa (không dấu, cả tên thành phố)
+  const handleSearchSubmit = () => {
+    const keyword = searchQuery.trim();
+    if (!keyword) return;
+    navigation.navigate(SCREEN_NAMES.PLACES, { keyword, cityId: selectedCityId });
+  };
+
+  // "Xem tất cả" -> mở màn Places, lọc sẵn theo loại và thành phố đang chọn
+  const openPlacesScreen = (type: FilterState['type']) => {
+    navigation.navigate(SCREEN_NAMES.PLACES, { type, cityId: selectedCityId });
+  };
+
+  // Mở chi tiết địa điểm
+  const handlePlacePress = (place: Place) => {
+    navigation.navigate(SCREEN_NAMES.PLACE_DETAIL, {
+      placeId: place._id,
+      placeType: place.itemType || 'Attraction',
+      initialPlace: place,
+    });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Dữ liệu hiển thị
+  // ---------------------------------------------------------------------------
+  const activeCity = cities.find((c) => c._id === selectedCityId) || null;
+  const filterType = activeFilters.type;
+
+  // Mỗi loại chỉ hiện ở đúng 1 mục (không lặp danh sách)
+  const showPopular = filterType === 'all' || filterType === 'attraction';
+  const showHotels = filterType === 'all' || filterType === 'hotel';
+  const showCulinary =
+    filterType === 'all' || filterType === 'restaurant' || filterType === 'cafe';
+
+  // Tóm tắt bộ lọc đang dùng, vd: "Đà Nẵng · Khách sạn · 4 sao · ≤ 2.000.000đ"
+  const filterSummaryParts: string[] = [];
+  if (activeCity) filterSummaryParts.push(activeCity.name);
+  if (filterType !== 'all') filterSummaryParts.push(TYPE_LABELS[filterType]);
+  if (activeFilters.stars) filterSummaryParts.push(`${activeFilters.stars} sao`);
+  if (activeFilters.cuisineType) filterSummaryParts.push(activeFilters.cuisineType);
+  const hasMinPrice = activeFilters.minPrice > 0;
+  const hasMaxPrice = activeFilters.maxPrice < DEFAULT_FILTER_STATE.maxPrice;
+  if (hasMinPrice && hasMaxPrice) {
+    filterSummaryParts.push(
+      `${formatMoney(activeFilters.minPrice)} – ${formatMoney(activeFilters.maxPrice)}`,
+    );
+  } else if (hasMaxPrice) {
+    filterSummaryParts.push(`≤ ${formatMoney(activeFilters.maxPrice)}`);
+  } else if (hasMinPrice) {
+    filterSummaryParts.push(`≥ ${formatMoney(activeFilters.minPrice)}`);
+  }
+  const isFiltering = filterSummaryParts.length > 0;
 
   return (
     <ScreenWrapper
@@ -383,86 +337,111 @@ export const HomeScreen: React.FC = () => {
         />
       }
     >
-      {/* 1. Header: Avatar User (từ /auth/profile) & Cài đặt, Yêu thích */}
+      {/* 1. Header: avatar, Cài đặt, Yêu thích */}
       <HomeHeader
         favoriteCount={favoriteMap.size}
         onFavoritePress={() => navigation.navigate(SCREEN_NAMES.FAVORITES)}
       />
 
-      {/* 2. Hero Headline: "Explore Amazing Destinations !" */}
+      {/* 2. Tiêu đề */}
       <HomeHero />
 
-      {/* 3. Tìm kiếm & bộ lọc: bấm Tìm -> mở màn Places với từ khóa; nút lọc -> FilterScreen */}
-      <HomeSearchBar
-        value={searchQuery}
-        onChangeText={setSearchQuery}
-        onSubmitEditing={handleSearchSubmit}
-        onFilterPress={handleOpenFilter}
-      />
-
-      {/* 4. Section 1 theo chuẩn Figma: "Where would you like to visit?" */}
-      <WhereToVisitSection
-        cities={cities}
-        selectedCityId={selectedCityId}
-        onCityPress={handleCityPress}
-        onSeeAllPress={() => navigation.navigate(SCREEN_NAMES.CITIES)}
-      />
-
-      {/* 5. Section 2 theo chuẩn Figma: "Popular Destinations" */}
-      <PopularDestinationsSection
-        places={displayedPlaces}
-        title={popularSectionTitle}
-        isLoading={isPlacesLoading}
-        favoriteIds={favoriteIds}
-        onPlacePress={handlePlacePress}
-        onBookmarkPress={handleBookmarkPress}
-        onSeeAllPress={() =>
-          openPlacesScreen(activeFilters.type === 'all' ? 'attraction' : activeFilters.type)
-        }
-        onResetCityFilter={handleResetFilters}
-      />
-
-      {/* 6. [MỚI] AI Trip Planner Banner: Chuyển thẳng sang tab AIChatTab */}
-      <AITripBanner />
-
-      {/* 8. [MỚI] Featured Hotels & Resorts (GET /api/places/hotel) */}
-      {(activeFilters.type === 'all' || activeFilters.type === 'hotel') && (
-        <FeaturedHotelsSection
-          hotels={hotels}
-          title={activeCity ? `Khách sạn tại ${activeCity.name}` : 'Khách sạn & Khu nghỉ dưỡng'}
-          isLoading={isPlacesLoading}
-          favoriteIds={favoriteIds}
-          onHotelPress={handlePlacePress}
-          onBookmarkPress={handleBookmarkPress}
-          onSeeAllPress={() => openPlacesScreen('hotel')}
+      {/* 3. Tìm kiếm & bộ lọc: bấm Tìm -> màn Places; nút lọc -> FilterScreen */}
+      <View>
+        <HomeSearchBar
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          onSubmitEditing={handleSearchSubmit}
+          onFilterPress={handleOpenFilter}
         />
+        {isFiltering && <View style={styles.filterDot} pointerEvents="none" />}
+      </View>
+
+      {/* Dòng tóm tắt bộ lọc đang dùng */}
+      {isFiltering && (
+        <View style={styles.filterSummaryRow}>
+          <AppText style={styles.filterSummaryText} numberOfLines={2}>
+            Đang lọc: {filterSummaryParts.join(' · ')}
+          </AppText>
+          <TouchableOpacity activeOpacity={0.7} onPress={handleResetFilters}>
+            <AppText style={styles.clearFilterText}>Xóa bộ lọc</AppText>
+          </TouchableOpacity>
+        </View>
       )}
 
-      {/* 9. [MỚI] Culinary & Coffee Spots (GET /api/places/restaurant & cafe) */}
-      {(activeFilters.type === 'all' ||
-        activeFilters.type === 'restaurant' ||
-        activeFilters.type === 'cafe') && (
-          <CulinarySection
-            restaurants={restaurants}
-            cafes={cafes}
-            title={activeCity ? `Ẩm thực tại ${activeCity.name}` : 'Ẩm thực & Quán Cafe'}
-            isLoading={isPlacesLoading}
-            favoriteIds={favoriteIds}
-            onPlacePress={handlePlacePress}
-            onBookmarkPress={handleBookmarkPress}
-            onSeeAllPress={(activeTab) => openPlacesScreen(activeTab)}
-            preferredTab={
-              activeFilters.type === 'cafe'
-                ? 'cafe'
-                : activeFilters.type === 'restaurant'
-                  ? 'restaurant'
-                  : undefined
-            }
+      {hasError ? (
+        // Lỗi mạng khi tải dữ liệu ban đầu
+        <EmptyState
+          title="Không kết nối được máy chủ"
+          description="Vui lòng kiểm tra kết nối mạng và thử lại."
+          actionTitle="Thử lại"
+          onAction={handleRetry}
+        />
+      ) : (
+        <>
+          {/* 4. Thành phố: bấm để lọc ngay tại Home */}
+          <WhereToVisitSection
+            cities={cities}
+            selectedCityId={selectedCityId}
+            onCityPress={handleCityPress}
+            onSeeAllPress={() => navigation.navigate(SCREEN_NAMES.CITIES)}
           />
-        )}
 
-      {/* 10. [MỚI] Travel Tips & Safety (Cẩm nang du lịch hữu ích) */}
-      <TravelTipsSection />
+          {/* 5. Điểm tham quan */}
+          {showPopular && (
+            <PopularDestinationsSection
+              places={places}
+              title={activeCity ? `Nổi bật tại ${activeCity.name}` : 'Điểm đến thịnh hành'}
+              isLoading={isPlacesLoading}
+              favoriteIds={favoriteIds}
+              onPlacePress={handlePlacePress}
+              onBookmarkPress={handleBookmarkPress}
+              onSeeAllPress={() => openPlacesScreen('attraction')}
+              onResetCityFilter={isFiltering ? handleResetFilters : undefined}
+            />
+          )}
+
+          {/* 6. Banner AI */}
+          <AITripBanner />
+
+          {/* 7. Khách sạn */}
+          {showHotels && (
+            <FeaturedHotelsSection
+              hotels={hotels}
+              title={activeCity ? `Khách sạn tại ${activeCity.name}` : 'Khách sạn & Khu nghỉ dưỡng'}
+              isLoading={isPlacesLoading}
+              favoriteIds={favoriteIds}
+              onHotelPress={handlePlacePress}
+              onBookmarkPress={handleBookmarkPress}
+              onSeeAllPress={() => openPlacesScreen('hotel')}
+            />
+          )}
+
+          {/* 8. Nhà hàng & quán cafe */}
+          {showCulinary && (
+            <CulinarySection
+              restaurants={restaurants}
+              cafes={cafes}
+              title={activeCity ? `Ẩm thực tại ${activeCity.name}` : 'Ẩm thực & Quán Cafe'}
+              isLoading={isPlacesLoading}
+              favoriteIds={favoriteIds}
+              onPlacePress={handlePlacePress}
+              onBookmarkPress={handleBookmarkPress}
+              onSeeAllPress={(activeTab) => openPlacesScreen(activeTab)}
+              preferredTab={
+                filterType === 'cafe'
+                  ? 'cafe'
+                  : filterType === 'restaurant'
+                    ? 'restaurant'
+                    : undefined
+              }
+            />
+          )}
+
+          {/* 9. Cẩm nang du lịch */}
+          <TravelTipsSection />
+        </>
+      )}
     </ScreenWrapper>
   );
 };
@@ -472,5 +451,42 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     paddingVertical: 0,
     paddingBottom: 120, // Chừa không gian cho floating Bottom Navigation Bar
+  },
+  // Chấm báo đang lọc trên nút filter
+  filterDot: {
+    position: 'absolute',
+    top: 2,
+    right: 22,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.primary.main,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  filterSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 20,
+    marginTop: -12,
+    marginBottom: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: colors.primary.soft,
+    borderWidth: 1,
+    borderColor: colors.primary.border,
+  },
+  filterSummaryText: {
+    flex: 1,
+    fontFamily: fontFamilies.sfProText.medium,
+    fontSize: 13,
+    color: colors.primary.dark,
+  },
+  clearFilterText: {
+    fontFamily: fontFamilies.sfProText.semiBold,
+    fontSize: 13,
+    color: colors.primary.main,
   },
 });

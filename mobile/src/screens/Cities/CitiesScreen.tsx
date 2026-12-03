@@ -25,10 +25,16 @@ export const CitiesScreen: React.FC = () => {
   const [searchText, setSearchText] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
   const loadCities = useCallback(async () => {
-    const data = await cityService.getCities();
-    setCities(data);
+    try {
+      const data = await cityService.getCities();
+      setCities(data);
+      setHasError(false);
+    } catch {
+      setHasError(true);
+    }
     setIsLoading(false);
     setIsRefreshing(false);
   }, []);
@@ -109,6 +115,17 @@ export const CitiesScreen: React.FC = () => {
           <ActivityIndicator size="large" color={colors.primary.main} />
           <AppText style={styles.loadingText}>Đang tải thành phố...</AppText>
         </View>
+      ) : hasError && cities.length === 0 ? (
+        <EmptyState
+          title="Không kết nối được máy chủ"
+          description="Vui lòng kiểm tra kết nối mạng và thử lại."
+          actionTitle="Thử lại"
+          onAction={() => {
+            setIsLoading(true);
+            loadCities();
+          }}
+          style={styles.centerBox}
+        />
       ) : (
         <FlatList
           data={filteredCities}

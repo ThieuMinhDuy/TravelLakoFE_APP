@@ -112,30 +112,34 @@ export const CulinarySection: React.FC<CulinarySectionProps> = ({
             {item.name}
           </AppText>
 
-          <View style={styles.addressRow}>
-            <AppIcon
-              name="location"
-              size={11}
-              color={colors.text.muted}
-              style={styles.locationIcon}
-            />
-            <AppText style={styles.addressText} numberOfLines={1}>
-              {item.address || 'Việt Nam'}
-            </AppText>
-          </View>
+          {/* Địa chỉ (chỉ hiện khi có) */}
+          {item.address ? (
+            <View style={styles.addressRow}>
+              <AppIcon
+                name="location"
+                size={11}
+                color={colors.text.muted}
+                style={styles.locationIcon}
+              />
+              <AppText style={styles.addressText} numberOfLines={1}>
+                {item.address}
+              </AppText>
+            </View>
+          ) : null}
 
           <View style={styles.bottomRow}>
-            <View style={styles.ratingRow}>
-              <AppIcon name="star" size={11} color="#F59E0B" />
-              <AppText style={styles.ratingText}>
-                {item.rating ? item.rating.toFixed(1) : '4.6'}
-              </AppText>
-              {item.numReviews ? (
-                <AppText style={styles.reviewCountText}>
-                  ({item.numReviews})
-                </AppText>
-              ) : null}
-            </View>
+            {/* Điểm đánh giá (chỉ hiện khi rating > 0) */}
+            {item.rating && item.rating > 0 ? (
+              <View style={styles.ratingRow}>
+                <AppIcon name="star" size={11} color="#F59E0B" />
+                <AppText style={styles.ratingText}>{item.rating.toFixed(1)}</AppText>
+                {item.numReviews ? (
+                  <AppText style={styles.reviewCountText}>({item.numReviews})</AppText>
+                ) : null}
+              </View>
+            ) : (
+              <View />
+            )}
 
             {item.price ? (
               <AppText style={styles.priceText}>

@@ -18,15 +18,16 @@ import { diaryService } from '@services/diary.service';
 import type { DiaryTrip } from '@appTypes';
 import { HomeSearchBar } from '@screens/Home/components/HomeSearchBar';
 import { DiaryCompactCard, DiaryFeaturedCard } from './components/DiaryTripCard';
-import { DiaryFilterSheet } from './components/DiaryFilterSheet';
+import { DiaryFilterSheet, type DiaryYearFilter } from './components/DiaryFilterSheet';
 import { DiaryPickTripSheet } from './components/DiaryPickTripSheet';
 import { DiaryStatsGlassCard } from './components/DiaryStatsGlassCard';
 import {
   type DiaryFilter,
   computeDiaryStats,
-  computeYearStats,
   filterDiaryTrips,
   getCityName,
+  getTripYear,
+  getTripYears,
   groupTripsByEndDay,
   hasDiaryContent,
 } from './diaryHelpers';
@@ -52,6 +53,8 @@ export const DiaryScreen: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [filter, setFilter] = useState<DiaryFilter>('all');
+  // Năm người dùng chọn trong bộ lọc (null = dùng năm mặc định)
+  const [selectedYear, setSelectedYear] = useState<DiaryYearFilter | null>(null);
   const [search, setSearch] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
@@ -98,20 +101,34 @@ export const DiaryScreen: React.FC = () => {
   // ---------------------------------------------------------------------------
   // Dữ liệu hiển thị
   // ---------------------------------------------------------------------------
-  const currentYear = new Date().getFullYear();
-  const yearStats = useMemo(() => computeYearStats(trips, currentYear), [trips, currentYear]);
-  const allStats = useMemo(() => computeDiaryStats(trips), [trips]);
+  // Các năm có chuyến đã đi (mới nhất trước). Mặc định chọn năm gần nhất có chuyến,
+  // để đầu năm mới thẻ thống kê không bị toàn số 0.
+  const tripYears = useMemo(() => getTripYears(trips), [trips]);
+  const defaultYear: DiaryYearFilter = tripYears.length > 0 ? tripYears[0] : 'all';
+  const activeYear: DiaryYearFilter = selectedYear ?? defaultYear;
+
+  // Các chuyến thuộc năm đang chọn ("Tất cả" = mọi chuyến)
+  const yearTrips = useMemo(
+    () => (activeYear === 'all' ? trips : trips.filter((t) => getTripYear(t) === activeYear)),
+    [trips, activeYear],
+  );
+  const yearStats = useMemo(() => computeDiaryStats(yearTrips), [yearTrips]);
+  const statsTitle = activeYear === 'all' ? 'Hành trình của bạn' : `Năm ${activeYear} của bạn`;
+
   const unwrittenTrips = useMemo(() => trips.filter((t) => !hasDiaryContent(t)), [trips]);
   const filteredTrips = useMemo(
-    () => filterDiaryTrips(trips, filter, search),
-    [trips, filter, search],
+    () => filterDiaryTrips(yearTrips, filter, search),
+    [yearTrips, filter, search],
   );
 
   const filterCounts: Record<DiaryFilter, number> = {
-    all: allStats.totalPastTrips,
-    unwritten: allStats.unwrittenCount,
-    written: allStats.writtenCount,
+    all: yearStats.totalPastTrips,
+    unwritten: yearStats.unwrittenCount,
+    written: yearStats.writtenCount,
   };
+
+  // Chấm xanh trên nút lọc: đang lọc trạng thái hoặc chọn năm khác năm mặc định
+  const hasActiveFilter = filter !== 'all' || activeYear !== defaultYear;
 
   const visibleTrips = showAll ? filteredTrips : filteredTrips.slice(0, INITIAL_VISIBLE);
   const canToggleShowAll = filteredTrips.length > INITIAL_VISIBLE;
@@ -162,6 +179,7 @@ export const DiaryScreen: React.FC = () => {
 
   const clearFilters = () => {
     setFilter('all');
+    setSelectedYear(null);
     setSearch('');
   };
 
@@ -172,7 +190,7 @@ export const DiaryScreen: React.FC = () => {
     <View>
       {/* Thẻ thống kê năm (Liquid Glass) */}
       <DiaryStatsGlassCard
-        year={currentYear}
+        title={statsTitle}
         trips={yearStats.totalPastTrips}
         entries={yearStats.writtenCount}
         photos={yearStats.totalPhotos}
@@ -183,7 +201,11 @@ export const DiaryScreen: React.FC = () => {
       {trips.length > 0 && (
         <View style={styles.sectionHeader}>
           <AppText style={styles.sectionTitle}>
-            {isFiltering ? `Kết quả (${filteredTrips.length})` : 'Nhật ký gần đây'}
+            {isFiltering
+              ? `Kết quả (${filteredTrips.length})`
+              : activeYear === 'all'
+                ? 'Nhật ký gần đây'
+                : `Nhật ký năm ${activeYear}`}
           </AppText>
           {canToggleShowAll && (
             <TouchableOpacity activeOpacity={0.7} onPress={() => setShowAll((v) => !v)}>
@@ -285,7 +307,7 @@ export const DiaryScreen: React.FC = () => {
           onFilterPress={() => setIsFilterSheetOpen(true)}
           placeholder="Tìm trong nhật ký..."
         />
-        {filter !== 'all' && <View style={styles.filterDot} pointerEvents="none" />}
+        {hasActiveFilter && <View style={styles.filterDot} pointerEvents="none" />}
       </View>
 
       {renderContent()}
@@ -308,6 +330,12 @@ export const DiaryScreen: React.FC = () => {
         counts={filterCounts}
         onSelect={(value) => {
           setFilter(value);
+          setShowAll(false);
+        }}
+        years={tripYears}
+        selectedYear={activeYear}
+        onSelectYear={(year) => {
+          setSelectedYear(year);
           setShowAll(false);
         }}
         onClose={() => setIsFilterSheetOpen(false)}

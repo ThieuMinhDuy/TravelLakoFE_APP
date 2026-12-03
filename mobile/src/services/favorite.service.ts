@@ -7,16 +7,13 @@ export const favoriteService = {
    * Lấy danh sách yêu thích của người dùng hiện tại
    */
   async getFavorites(): Promise<FavoriteItem[]> {
-    try {
-      const res = await apiClient.get<any>(API_URLS.FAVORITES.BASE);
-      const data = res.data;
-      if (Array.isArray(data?.favorites)) return data.favorites;
-      if (Array.isArray(data?.data)) return data.data;
-      if (Array.isArray(data)) return data;
-      return [];
-    } catch {
-      return [];
-    }
+    // Lỗi mạng/máy chủ sẽ được ném ra để màn hình hiện thông báo lỗi
+    const res = await apiClient.get<any>(API_URLS.FAVORITES.BASE);
+    const data = res.data;
+    if (Array.isArray(data?.favorites)) return data.favorites;
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data)) return data;
+    return [];
   },
 
   /**

@@ -116,17 +116,23 @@ export const groupTripsByEndDay = (trips: DiaryTrip[]): DiaryDayGroup[] => {
   return groups;
 };
 
-/** Thống kê các chuyến kết thúc trong năm `year` (thẻ "Năm 2026 của bạn") */
-export const computeYearStats = (
-  trips: DiaryTrip[],
-  year: number = new Date().getFullYear(),
-): DiaryStats =>
-  computeDiaryStats(
-    trips.filter((trip) => {
-      const end = new Date(trip.endDate);
-      return !Number.isNaN(end.getTime()) && end.getUTCFullYear() === year;
-    }),
-  );
+/** Năm của chuyến đi, tính theo ngày kết thúc (null nếu ngày không hợp lệ) */
+export const getTripYear = (trip: Pick<DiaryTrip, 'endDate'>): number | null => {
+  const end = new Date(trip.endDate);
+  return Number.isNaN(end.getTime()) ? null : end.getUTCFullYear();
+};
+
+/** Các năm có chuyến đã đi, năm mới nhất lên trước (dùng cho bộ lọc "Năm") */
+export const getTripYears = (trips: DiaryTrip[]): number[] => {
+  const years: number[] = [];
+  trips.forEach((trip) => {
+    const year = getTripYear(trip);
+    if (year !== null && !years.includes(year)) {
+      years.push(year);
+    }
+  });
+  return years.sort((a, b) => b - a);
+};
 
 /** Bỏ dấu tiếng Việt + chữ thường để tìm kiếm không dấu (dùng hàm chung trong utils) */
 export { normalizeText };

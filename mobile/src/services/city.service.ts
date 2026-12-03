@@ -7,23 +7,19 @@ export const cityService = {
    * Lấy danh sách toàn bộ thành phố từ API GET /api/cities
    */
   async getCities(): Promise<City[]> {
-    try {
-      const res = await apiClient.get<any>(API_URLS.CITIES.BASE);
-      const data = res.data;
-      if (Array.isArray(data?.cities)) {
-        return data.cities;
-      }
-      if (Array.isArray(data?.data)) {
-        return data.data;
-      }
-      if (Array.isArray(data)) {
-        return data;
-      }
-      return [];
-    } catch (error) {
-      console.warn('Lỗi khi gọi API getCities:', error);
-      return [];
+    // Lỗi mạng/máy chủ sẽ được ném ra để màn hình hiện thông báo lỗi
+    const res = await apiClient.get<any>(API_URLS.CITIES.BASE);
+    const data = res.data;
+    if (Array.isArray(data?.cities)) {
+      return data.cities;
     }
+    if (Array.isArray(data?.data)) {
+      return data.data;
+    }
+    if (Array.isArray(data)) {
+      return data;
+    }
+    return [];
   },
 
   /**

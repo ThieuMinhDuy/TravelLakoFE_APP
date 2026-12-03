@@ -92,13 +92,16 @@ export const FilterScreen: React.FC = () => {
   // Khoảng giá của thanh trượt theo loại đang chọn
   const priceRange = PRICE_RANGES[filters.type];
 
-  // Đổi loại địa điểm: reset giá vì mỗi loại có khoảng giá khác nhau
+  // Đổi loại địa điểm: reset giá (mỗi loại có khoảng giá khác nhau),
+  // reset hạng sao / loại ẩm thực vì chúng chỉ dùng cho khách sạn / nhà hàng
   const handleTypeChange = (type: FilterState['type']) => {
     setFilters((prev) => ({
       ...prev,
       type,
       minPrice: DEFAULT_FILTER_STATE.minPrice,
       maxPrice: DEFAULT_FILTER_STATE.maxPrice,
+      stars: null,
+      cuisineType: null,
     }));
   };
 
@@ -151,7 +154,7 @@ export const FilterScreen: React.FC = () => {
       >
         {/* Phân loại địa điểm (type: attraction | hotel | restaurant | cafe) */}
         <View style={styles.section}>
-          <AppText style={styles.sectionTitle}>Loại hình địa điểm (type)</AppText>
+          <AppText style={styles.sectionTitle}>Loại hình địa điểm</AppText>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -203,7 +206,7 @@ export const FilterScreen: React.FC = () => {
 
         {/* Thành phố (city ID) */}
         <View style={styles.section}>
-          <AppText style={styles.sectionTitle}>Thành phố (city)</AppText>
+          <AppText style={styles.sectionTitle}>Thành phố</AppText>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -258,9 +261,9 @@ export const FilterScreen: React.FC = () => {
         </View>
 
           {/* Số sao khách sạn (stars: chỉ cho hotel theo Swagger) */ }
-        {(filters.type === 'all' || filters.type === 'hotel') && (
+        {filters.type === 'hotel' && (
           <View style={styles.section}>
-            <AppText style={styles.sectionTitle}>Hạng sao khách sạn (stars)</AppText>
+            <AppText style={styles.sectionTitle}>Hạng sao khách sạn</AppText>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -296,10 +299,10 @@ export const FilterScreen: React.FC = () => {
         )}
 
                   {/* Loại ẩm thực (cuisineType: chỉ cho restaurant), lấy từ dữ liệu thật */}
-                  {(filters.type === 'all' || filters.type === 'restaurant') &&
+                  {filters.type === 'restaurant' &&
                     cuisineTypes.length > 0 && (
                     <View style={styles.section}>
-                      <AppText style={styles.sectionTitle}>Loại ẩm thực (cuisineType)</AppText>
+                      <AppText style={styles.sectionTitle}>Loại ẩm thực</AppText>
                       <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}

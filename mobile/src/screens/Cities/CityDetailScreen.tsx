@@ -55,26 +55,37 @@ export const CityDetailScreen: React.FC = () => {
 
   // Map: placeId -> favoriteId
   const [favoriteMap, setFavoriteMap] = useState<Map<string, string>>(new Map());
+  // Địa điểm đang lưu / bỏ lưu (chặn bấm tim liên tục)
+  const [savingPlaceId, setSavingPlaceId] = useState<string | null>(null);
 
   // ---------------------------------------------------------------------------
   // Tải dữ liệu thành phố + địa điểm của thành phố
   // ---------------------------------------------------------------------------
   const loadData = useCallback(async () => {
-    const [detail, attractions, hotels, restaurants, cafes] = await Promise.all([
-      cityService.getCityDetail(cityId),
-      placeService.getPlaces('attraction', { city: cityId }),
-      placeService.getPlaces('hotel', { city: cityId }),
-      placeService.getPlaces('restaurant', { city: cityId }),
-      placeService.getPlaces('cafe', { city: cityId }),
-    ]);
+    try {
+      const [detail, attractions, hotels, restaurants, cafes] = await Promise.all([
+        cityService.getCityDetail(cityId),
+        placeService.getPlaces('attraction', { city: cityId }),
+        placeService.getPlaces('hotel', { city: cityId }),
+        placeService.getPlaces('restaurant', { city: cityId }),
+        placeService.getPlaces('cafe', { city: cityId }),
+      ]);
 
-    if (detail) {
-      setCity(detail);
-      setHasError(false);
-    } else {
+      if (detail) {
+        setCity(detail);
+        setHasError(false);
+      } else {
+        setHasError(true);
+      }
+      setPlacesByType({
+        attraction: attractions,
+        hotel: hotels,
+        restaurant: restaurants,
+        cafe: cafes,
+      });
+    } catch {
       setHasError(true);
     }
-    setPlacesByType({ attraction: attractions, hotel: hotels, restaurant: restaurants, cafe: cafes });
     setIsLoading(false);
     setIsRefreshing(false);
   }, [cityId]);
@@ -93,15 +104,19 @@ export const CityDetailScreen: React.FC = () => {
   // Yêu thích
   // ---------------------------------------------------------------------------
   const loadFavorites = useCallback(async () => {
-    const favorites = await favoriteService.getFavorites();
-    const map = new Map<string, string>();
-    favorites.forEach((fav) => {
-      const placeId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
-      if (placeId) {
-        map.set(placeId, fav._id);
-      }
-    });
-    setFavoriteMap(map);
+    try {
+      const favorites = await favoriteService.getFavorites();
+      const map = new Map<string, string>();
+      favorites.forEach((fav) => {
+        const placeId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
+        if (placeId) {
+          map.set(placeId, fav._id);
+        }
+      });
+      setFavoriteMap(map);
+    } catch {
+      // Lỗi mạng: giữ trạng thái tim hiện tại
+    }
   }, []);
 
   useFocusEffect(
@@ -111,6 +126,10 @@ export const CityDetailScreen: React.FC = () => {
   );
 
   const handleFavoritePress = async (place: Place) => {
+    // Đang lưu / bỏ lưu địa điểm này thì bỏ qua lần bấm mới
+    if (savingPlaceId === place._id) return;
+    setSavingPlaceId(place._id);
+
     const favoriteId = favoriteMap.get(place._id);
 
     if (favoriteId) {
@@ -135,6 +154,8 @@ export const CityDetailScreen: React.FC = () => {
         Alert.alert('Lỗi', 'Không thể lưu địa điểm, vui lòng thử lại.');
       }
     }
+
+    setSavingPlaceId(null);
   };
 
   // ---------------------------------------------------------------------------
@@ -211,7 +232,10 @@ export const CityDetailScreen: React.FC = () => {
     ...placesByType.restaurant,
     ...placesByType.cafe,
   ];
-  const previewPlaces = allPlaces.slice(0, PREVIEW_COUNT);
+  // 6 địa điểm nổi bật: rating cao nhất lên đầu (không có rating thì xếp cuối)
+  const previewPlaces = [...allPlaces]
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+    .slice(0, PREVIEW_COUNT);
   const hasCoordinates = Boolean(city.coordinates?.lat && city.coordinates?.lng);
   const isDescriptionLong = (city.description || '').length > 180;
 

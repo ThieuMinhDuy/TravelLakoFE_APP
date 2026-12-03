@@ -40,7 +40,8 @@ export const PopularDestinationsSection: React.FC<PopularDestinationsSectionProp
 }) => {
   const renderItem = ({ item }: { item: Place }) => {
     const isSaved = favoriteIds.has(item._id);
-    const imageUri = item.images?.[0] || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop&q=80';
+    const imageUri = item.images?.[0];
+    const hasRating = !!item.rating && item.rating > 0;
 
     return (
       <TouchableOpacity
@@ -48,8 +49,14 @@ export const PopularDestinationsSection: React.FC<PopularDestinationsSectionProp
         activeOpacity={0.9}
         onPress={() => onPlacePress(item)}
       >
-        {/* Cover Image from API */}
-        <Image source={{ uri: imageUri }} style={styles.cardImage} resizeMode="cover" />
+        {/* Ảnh địa điểm từ API; không có ảnh thì ô xanh nhạt (không dùng ảnh mẫu) */}
+        {imageUri ? (
+          <Image source={{ uri: imageUri }} style={styles.cardImage} resizeMode="cover" />
+        ) : (
+          <View style={[styles.cardImage, styles.imagePlaceholder]}>
+            <AppIcon name="compass" size={36} color="#5B7DB1" />
+          </View>
+        )}
 
         {/* Nút yêu thích: tim rỗng = chưa lưu, tim đỏ = đã lưu */}
         <TouchableOpacity
@@ -72,34 +79,36 @@ export const PopularDestinationsSection: React.FC<PopularDestinationsSectionProp
             {item.name}
           </AppText>
 
-          {/* Location Pin & Address */}
-          <View style={styles.locationRow}>
-            <AppIcon name="location" size={10} color="#FFFFFF" style={styles.locationIcon} />
-            <AppText style={styles.locationText} numberOfLines={1}>
-              {item.address}
-            </AppText>
-          </View>
-
-          {/* 5 Stars Rating Row */}
-          <View style={styles.ratingRow}>
-            <View style={styles.starsWrapper}>
-              {[1, 2, 3, 4, 5].map((starIndex) => {
-                const isFilled = starIndex <= Math.round(item.rating || 4.6);
-                return (
-                  <AppIcon
-                    key={starIndex}
-                    name="star"
-                    size={9}
-                    color={isFilled ? '#FCD240' : 'rgba(255, 255, 255, 0.4)'}
-                    style={styles.starIcon}
-                  />
-                );
-              })}
+          {/* Địa chỉ (chỉ hiện khi có) */}
+          {item.address ? (
+            <View style={styles.locationRow}>
+              <AppIcon name="location" size={10} color="#FFFFFF" style={styles.locationIcon} />
+              <AppText style={styles.locationText} numberOfLines={1}>
+                {item.address}
+              </AppText>
             </View>
-            <AppText style={styles.ratingText}>
-              {item.rating?.toFixed(1) || '4.6'}
-            </AppText>
-          </View>
+          ) : null}
+
+          {/* Hàng sao theo rating thật (chỉ hiện khi có rating) */}
+          {hasRating ? (
+            <View style={styles.ratingRow}>
+              <View style={styles.starsWrapper}>
+                {[1, 2, 3, 4, 5].map((starIndex) => {
+                  const isFilled = starIndex <= Math.round(item.rating!);
+                  return (
+                    <AppIcon
+                      key={starIndex}
+                      name="star"
+                      size={9}
+                      color={isFilled ? '#FCD240' : 'rgba(255, 255, 255, 0.4)'}
+                      style={styles.starIcon}
+                    />
+                  );
+                })}
+              </View>
+              <AppText style={styles.ratingText}>{item.rating!.toFixed(1)}</AppText>
+            </View>
+          ) : null}
         </View>
       </TouchableOpacity>
     );
@@ -124,13 +133,11 @@ export const PopularDestinationsSection: React.FC<PopularDestinationsSectionProp
       ) : places.length === 0 ? (
         <View style={styles.emptyContainer}>
           <AppIcon name="location" size={24} color="#94A3B8" />
-          <AppText style={styles.emptyTitle}>Chưa có địa điểm nào</AppText>
-          <AppText style={styles.emptySubtitle}>
-            Thành phố này đang được cập nhật thêm các địa điểm hấp dẫn.
-          </AppText>
+          <AppText style={styles.emptyTitle}>Chưa có địa điểm phù hợp</AppText>
+          <AppText style={styles.emptySubtitle}>Thử thay đổi hoặc xóa bộ lọc.</AppText>
           {onResetCityFilter && (
             <TouchableOpacity style={styles.resetButton} onPress={onResetCityFilter}>
-              <AppText style={styles.resetButtonText}>Xem tất cả địa điểm</AppText>
+              <AppText style={styles.resetButtonText}>Xóa bộ lọc</AppText>
             </TouchableOpacity>
           )}
         </View>
@@ -190,6 +197,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
+  },
+  imagePlaceholder: {
+    backgroundColor: '#DCE7F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 90,
   },
   exportButton: {
     position: 'absolute',

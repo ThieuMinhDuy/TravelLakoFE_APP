@@ -19,7 +19,8 @@ const GLASS_LIGHT = '#E2F0FF'; // góc trên bên trái
 const GLASS_BLUE = '#A3CBFC'; // góc dưới bên phải
 
 interface DiaryStatsGlassCardProps {
-  year: number;
+  /** Tiêu đề thẻ, vd: "Năm 2026 của bạn" hoặc "Hành trình của bạn" */
+  title: string;
   trips: number;
   entries: number;
   photos: number;
@@ -44,7 +45,7 @@ const GlassStat: React.FC<{ value: number; label: string }> = ({ value, label })
  * Vẽ bằng react-native-svg.
  */
 export const DiaryStatsGlassCard: React.FC<DiaryStatsGlassCardProps> = ({
-  year,
+  title,
   trips,
   entries,
   photos,
@@ -128,7 +129,7 @@ export const DiaryStatsGlassCard: React.FC<DiaryStatsGlassCardProps> = ({
 
         {/* Nội dung */}
         <View style={styles.header}>
-          <AppText style={styles.title}>Năm {year} của bạn</AppText>
+          <AppText style={styles.title}>{title}</AppText>
           {ongoingLabel ? (
             <View style={styles.ongoingPill}>
               <View style={styles.ongoingDot} />

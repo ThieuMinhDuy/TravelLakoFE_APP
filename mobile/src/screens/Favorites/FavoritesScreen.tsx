@@ -39,12 +39,23 @@ export const FavoritesScreen: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedType, setSelectedType] = useState<TypeFilter>('all');
+  const [hasError, setHasError] = useState(false);
 
   // Tải danh sách yêu thích
   const loadFavorites = useCallback(async () => {
-    const data = await favoriteService.getFavorites();
-    // Chỉ giữ các bản ghi có thông tin địa điểm (itemId đã được backend populate)
-    setFavorites(data.filter((fav) => fav.itemId && typeof fav.itemId === 'object'));
+    try {
+      const data = await favoriteService.getFavorites();
+      // Chỉ giữ các bản ghi có thông tin địa điểm (itemId đã được backend populate)
+      const validFavorites = data.filter((fav) => fav.itemId && typeof fav.itemId === 'object');
+      // Địa điểm lưu gần nhất lên đầu
+      validFavorites.sort(
+        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+      );
+      setFavorites(validFavorites);
+      setHasError(false);
+    } catch {
+      setHasError(true);
+    }
     setIsLoading(false);
     setIsRefreshing(false);
   }, []);
@@ -140,6 +151,21 @@ export const FavoritesScreen: React.FC = () => {
           <ActivityIndicator size="large" color={colors.primary.main} />
           <AppText style={styles.loadingText}>Đang tải danh sách yêu thích...</AppText>
         </View>
+      );
+    }
+
+    if (hasError && favorites.length === 0) {
+      return (
+        <EmptyState
+          title="Không kết nối được máy chủ"
+          description="Vui lòng kiểm tra kết nối mạng và thử lại."
+          actionTitle="Thử lại"
+          onAction={() => {
+            setIsLoading(true);
+            loadFavorites();
+          }}
+          style={styles.centerBox}
+        />
       );
     }
 

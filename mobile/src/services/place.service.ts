@@ -54,20 +54,16 @@ const EMPTY_CATEGORIZED: CategorizedPlaces = {
 export const placeService = {
   /**
    * Lấy danh sách địa điểm theo loại (attraction, hotel, restaurant, cafe) từ API GET /api/places/:type
+   * Lỗi mạng/máy chủ sẽ được ném ra để màn hình hiện thông báo lỗi (không trả mảng rỗng)
    */
   async getPlaces(type: PlaceType = 'attraction', params?: PlaceFilterParams): Promise<Place[]> {
-    try {
-      const res = await apiClient.get<any>(API_URLS.PLACES.BY_TYPE(type), { params });
-      const data = res.data;
-      const itemType = toItemType(type);
-      if (Array.isArray(data?.places)) return normalizeList(data.places, itemType);
-      if (Array.isArray(data?.data)) return normalizeList(data.data, itemType);
-      if (Array.isArray(data)) return normalizeList(data, itemType);
-      return [];
-    } catch (error) {
-      console.warn(`Lỗi khi gọi API getPlaces(${type}):`, error);
-      return [];
-    }
+    const res = await apiClient.get<any>(API_URLS.PLACES.BY_TYPE(type), { params });
+    const data = res.data;
+    const itemType = toItemType(type);
+    if (Array.isArray(data?.places)) return normalizeList(data.places, itemType);
+    if (Array.isArray(data?.data)) return normalizeList(data.data, itemType);
+    if (Array.isArray(data)) return normalizeList(data, itemType);
+    return [];
   },
 
   /**
@@ -110,29 +106,25 @@ export const placeService = {
         ? { q: paramsOrQuery }
         : paramsOrQuery || {};
 
-    try {
-      const res = await apiClient.get<any>(API_URLS.PLACES.GLOBAL_SEARCH, {
-        params: {
-          q: params.q || undefined,
-          city: params.city || undefined,
-        },
-      });
-      const data = res.data;
+    // Lỗi mạng/máy chủ sẽ được ném ra để màn hình xử lý
+    const res = await apiClient.get<any>(API_URLS.PLACES.GLOBAL_SEARCH, {
+      params: {
+        q: params.q || undefined,
+        city: params.city || undefined,
+      },
+    });
+    const data = res.data;
 
-      if (data && (data.attractions || data.hotels || data.restaurants || data.cafes)) {
-        return {
-          attractions: normalizeList(data.attractions, 'Attraction'),
-          hotels: normalizeList(data.hotels, 'Hotel'),
-          restaurants: normalizeList(data.restaurants, 'Restaurant'),
-          cafes: normalizeList(data.cafes, 'Cafe'),
-        };
-      }
-
-      return EMPTY_CATEGORIZED;
-    } catch (error) {
-      console.warn('Lỗi khi gọi API searchPlacesCategorized:', error);
-      return EMPTY_CATEGORIZED;
+    if (data && (data.attractions || data.hotels || data.restaurants || data.cafes)) {
+      return {
+        attractions: normalizeList(data.attractions, 'Attraction'),
+        hotels: normalizeList(data.hotels, 'Hotel'),
+        restaurants: normalizeList(data.restaurants, 'Restaurant'),
+        cafes: normalizeList(data.cafes, 'Cafe'),
+      };
     }
+
+    return EMPTY_CATEGORIZED;
   },
 
   /**

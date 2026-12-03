@@ -51,11 +51,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ favoriteCount, onFavorit
   }, [updateUser]);
 
   const handleSettingsPress = () => {
-    try {
-      navigation.navigate('SettingsScreen');
-    } catch {
-      navigation.navigate('ProfileScreen');
-    }
+    navigation.navigate('SettingsScreen');
   };
 
   return (

@@ -38,9 +38,12 @@ export const FeaturedHotelsSection: React.FC<FeaturedHotelsSectionProps> = ({
   const renderHotelItem = ({ item }: { item: Place }) => {
     const isBookmarked = favoriteIds?.has(item._id) ?? false;
     const imageUrl = item.images && item.images.length > 0 ? item.images[0] : null;
-    const formattedPrice = item.pricePerNight
-      ? `${item.pricePerNight.toLocaleString('vi-VN')} đ`
-      : 'Liên hệ';
+    // Giá / đêm (không có giá thì hiện "Chưa có giá", không bịa số)
+    const hasPrice = !!item.pricePerNight;
+    const formattedPrice = hasPrice
+      ? `${item.pricePerNight!.toLocaleString('vi-VN')} đ`
+      : 'Chưa có giá';
+    const hasRating = !!item.rating && item.rating > 0;
 
     return (
       <TouchableOpacity
@@ -62,13 +65,13 @@ export const FeaturedHotelsSection: React.FC<FeaturedHotelsSectionProps> = ({
             </View>
           )}
 
-          {/* Floating Star Badge on top-left */}
-          <View style={styles.starBadge}>
-            <AppIcon name="star" size={11} color="#F59E0B" />
-            <AppText style={styles.starBadgeText}>
-              {item.stars ? `${item.stars} ★` : '5 ★'}
-            </AppText>
-          </View>
+          {/* Hạng sao khách sạn (chỉ hiện khi API có) */}
+          {item.stars ? (
+            <View style={styles.starBadge}>
+              <AppIcon name="star" size={11} color="#F59E0B" />
+              <AppText style={styles.starBadgeText}>{item.stars} sao</AppText>
+            </View>
+          ) : null}
 
           {/* Nút yêu thích: tim rỗng = chưa lưu, tim đỏ = đã lưu */}
           {onBookmarkPress && (
@@ -93,18 +96,20 @@ export const FeaturedHotelsSection: React.FC<FeaturedHotelsSectionProps> = ({
             {item.name}
           </AppText>
 
-          {/* Address */}
-          <View style={styles.addressRow}>
-            <AppIcon
-              name="location"
-              size={12}
-              color={colors.text.muted}
-              style={styles.locationIcon}
-            />
-            <AppText style={styles.addressText} numberOfLines={1}>
-              {item.address || 'Việt Nam'}
-            </AppText>
-          </View>
+          {/* Địa chỉ (chỉ hiện khi có) */}
+          {item.address ? (
+            <View style={styles.addressRow}>
+              <AppIcon
+                name="location"
+                size={12}
+                color={colors.text.muted}
+                style={styles.locationIcon}
+              />
+              <AppText style={styles.addressText} numberOfLines={1}>
+                {item.address}
+              </AppText>
+            </View>
+          ) : null}
 
           {/* Divider */}
           <View style={styles.divider} />
@@ -113,15 +118,14 @@ export const FeaturedHotelsSection: React.FC<FeaturedHotelsSectionProps> = ({
           <View style={styles.priceRow}>
             <View style={styles.priceCol}>
               <AppText style={styles.priceValue}>{formattedPrice}</AppText>
-              <AppText style={styles.priceUnit}>/ đêm</AppText>
+              {hasPrice && <AppText style={styles.priceUnit}>/ đêm</AppText>}
             </View>
 
-            {item.rating !== undefined && (
+            {/* Điểm đánh giá (chỉ hiện khi rating > 0) */}
+            {hasRating && (
               <View style={styles.ratingBadge}>
                 <AppIcon name="star" size={11} color="#F59E0B" />
-                <AppText style={styles.ratingText}>
-                  {item.rating.toFixed(1)}
-                </AppText>
+                <AppText style={styles.ratingText}>{item.rating!.toFixed(1)}</AppText>
               </View>
             )}
           </View>
