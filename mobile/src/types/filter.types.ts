@@ -18,14 +18,3 @@ export const DEFAULT_FILTER_STATE: FilterState = {
   cuisineType: null,
 };
 
-export const POPULAR_CUISINE_TYPES = [
-  'Hải sản tươi sống',
-  'Ẩm thực Việt ba miền',
-  'Đặc sản địa phương',
-  'Đặc sản miền Trung',
-  'Bún chả Hà Nội',
-  'Bánh mì đặc sản',
-  'Lẩu gà đặc sản',
-  'Nem nướng đặc sản',
-  'Món ăn gia đình',
-];

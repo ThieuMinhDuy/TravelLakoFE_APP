@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -23,6 +23,8 @@ interface CulinarySectionProps {
   onBookmarkPress?: (place: Place) => void;
   /** Bấm "Xem tất cả": trả về tab đang chọn (nhà hàng / cafe) */
   onSeeAllPress?: (activeTab: 'restaurant' | 'cafe') => void;
+  /** Tab nên mở (vd: đang lọc "Quán cafe" thì mở tab Cafe) */
+  preferredTab?: 'restaurant' | 'cafe';
 }
 
 const CARD_WIDTH = 190;
@@ -37,8 +39,16 @@ export const CulinarySection: React.FC<CulinarySectionProps> = ({
   onPlacePress,
   onBookmarkPress,
   onSeeAllPress,
+  preferredTab,
 }) => {
   const [activeTab, setActiveTab] = useState<'restaurant' | 'cafe'>('restaurant');
+
+  // Khi bộ lọc đổi sang Nhà hàng / Quán cafe thì tự chuyển tab tương ứng
+  useEffect(() => {
+    if (preferredTab) {
+      setActiveTab(preferredTab);
+    }
+  }, [preferredTab]);
 
   const displayedList = activeTab === 'restaurant' ? restaurants : cafes;
 

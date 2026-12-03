@@ -51,22 +51,21 @@ export const HomeScreen: React.FC = () => {
   const [isPlacesLoading, setIsPlacesLoading] = useState(false);
 
     /**
-     * Tải dữ liệu địa điểm bằng 2 API theo đúng chuẩn docs/API_ENDPOINTS.md:
-     * 1. GET /places/search?q={search}&city={cityId} -> Global Search
-     * 2. GET /places/{type}?city=...&search=...&stars=...&minPrice=...&maxPrice=...&minFee=...&maxFee=...&cuisineType=... -> Filtered list
+     * Tải dữ liệu địa điểm theo bộ lọc (tìm kiếm theo từ khóa đã chuyển sang màn Places):
+     * 1. GET /places/search?city={cityId} -> chỉ chọn thành phố, không kèm bộ lọc khác
+     * 2. GET /places/{type}?city=...&stars=...&minPrice=...&maxPrice=...&minFee=...&maxFee=...&cuisineType=... -> Filtered list
      */
-    const loadPlacesWithFilters = useCallback(async (filters: FilterState, keyword: string) => {
+    const loadPlacesWithFilters = useCallback(async (filters: FilterState) => {
       const requestId = ++placesRequestIdRef.current;
       const isStale = () => requestId !== placesRequestIdRef.current;
       setIsPlacesLoading(true);
       try {
           const cityId = filters.city || undefined;
-          const q = keyword.trim() || undefined;
           const minPrice = filters.minPrice > 0 ? filters.minPrice : undefined;
           const maxPrice = filters.maxPrice < 10000000 ? filters.maxPrice : undefined;
 
-          // 1. Trường hợp tìm kiếm từ khóa thuần túy hoặc chọn thành phố nhanh không kèm bộ lọc giá/sao/loại:
-          // Gọi API GET /places/search?q={q}&city={city} (Global Search)
+          // 1. Chỉ chọn thành phố (không kèm bộ lọc giá/sao/loại):
+          // Gọi API GET /places/search?city={city}
           const hasSpecificFilter =
             filters.stars !== null ||
             minPrice !== undefined ||
@@ -74,9 +73,8 @@ export const HomeScreen: React.FC = () => {
             filters.cuisineType !== null ||
             filters.type !== 'all';
 
-          if (!hasSpecificFilter && (cityId || q)) {
+          if (!hasSpecificFilter && cityId) {
             const categorized = await placeService.searchPlacesCategorized({
-              q,
               city: cityId,
             });
             if (isStale()) return;
@@ -102,7 +100,6 @@ export const HomeScreen: React.FC = () => {
             shouldFetchAttractions
               ? placeService.getPlaces('attraction', {
                 city: cityId,
-                search: q,
                 minFee: minPrice,
                 maxFee: maxPrice,
               })
@@ -110,7 +107,6 @@ export const HomeScreen: React.FC = () => {
             shouldFetchHotels
               ? placeService.getHotels({
                 city: cityId,
-                search: q,
                 stars: filters.stars || undefined,
                 minPrice,
                 maxPrice,
@@ -119,7 +115,6 @@ export const HomeScreen: React.FC = () => {
             shouldFetchRestaurants
               ? placeService.getRestaurants({
                 city: cityId,
-                search: q,
                 cuisineType: filters.cuisineType || undefined,
                 minPrice,
                 maxPrice,
@@ -128,7 +123,6 @@ export const HomeScreen: React.FC = () => {
             shouldFetchCafes
               ? placeService.getCafes({
                 city: cityId,
-                search: q,
                 minPrice,
                 maxPrice,
               })
@@ -272,13 +266,13 @@ export const HomeScreen: React.FC = () => {
         setSelectedCityId(null);
         const updated = { ...activeFilters, city: null };
         setActiveFilters(updated);
-        loadPlacesWithFilters(updated, searchQuery);
+        loadPlacesWithFilters(updated);
       } else {
         // Chọn thành phố mới
         setSelectedCityId(city._id);
         const updated = { ...activeFilters, city: city._id };
         setActiveFilters(updated);
-        loadPlacesWithFilters(updated, searchQuery);
+        loadPlacesWithFilters(updated);
       }
     };
 
@@ -292,7 +286,7 @@ export const HomeScreen: React.FC = () => {
         onApply: (newFilters: FilterState) => {
           setActiveFilters(newFilters);
           setSelectedCityId(newFilters.city);
-          loadPlacesWithFilters(newFilters, searchQuery);
+          loadPlacesWithFilters(newFilters);
         },
       });
     };
@@ -317,12 +311,22 @@ export const HomeScreen: React.FC = () => {
       });
     };
 
+    // Bấm Tìm trên bàn phím -> mở màn Places, tìm theo từ khóa (không dấu, cả tên thành phố)
+    const handleSearchSubmit = () => {
+      const keyword = searchQuery.trim();
+      if (!keyword) return;
+      navigation.navigate(SCREEN_NAMES.PLACES, {
+        keyword,
+        cityId: selectedCityId,
+      });
+    };
+
     // Xử lý reset tất cả bộ lọc (nút trong trạng thái rỗng của Điểm đến thịnh hành)
     const handleResetFilters = () => {
       setSelectedCityId(null);
       setActiveFilters(DEFAULT_FILTER_STATE);
       setSearchQuery('');
-      loadPlacesWithFilters(DEFAULT_FILTER_STATE, '');
+      loadPlacesWithFilters(DEFAULT_FILTER_STATE);
     };
 
     // Lấy đối tượng thành phố đang chọn (để hiển thị tiêu đề động)
@@ -388,18 +392,11 @@ export const HomeScreen: React.FC = () => {
       {/* 2. Hero Headline: "Explore Amazing Destinations !" */}
       <HomeHero />
 
-      {/* 3. Search & Filter Bar: Gọi API GET /places/search hoặc mở FilterScreen */}
+      {/* 3. Tìm kiếm & bộ lọc: bấm Tìm -> mở màn Places với từ khóa; nút lọc -> FilterScreen */}
       <HomeSearchBar
         value={searchQuery}
-        onChangeText={(text) => {
-          setSearchQuery(text);
-          if (text.trim().length === 0) {
-            loadPlacesWithFilters(activeFilters, '');
-          }
-        }}
-        onSubmitEditing={() => {
-          loadPlacesWithFilters(activeFilters, searchQuery);
-        }}
+        onChangeText={setSearchQuery}
+        onSubmitEditing={handleSearchSubmit}
         onFilterPress={handleOpenFilter}
       />
 
@@ -454,6 +451,13 @@ export const HomeScreen: React.FC = () => {
             onPlacePress={handlePlacePress}
             onBookmarkPress={handleBookmarkPress}
             onSeeAllPress={(activeTab) => openPlacesScreen(activeTab)}
+            preferredTab={
+              activeFilters.type === 'cafe'
+                ? 'cafe'
+                : activeFilters.type === 'restaurant'
+                  ? 'restaurant'
+                  : undefined
+            }
           />
         )}
 

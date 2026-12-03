@@ -56,6 +56,8 @@ export type RootStackParamList = {
     type?: FilterState['type'];
     /** Lọc sẵn theo thành phố */
     cityId?: string | null;
+    /** Từ khóa tìm kiếm ban đầu (từ ô tìm kiếm ở Home) */
+    keyword?: string;
   } | undefined;
   CitiesScreen: undefined;
   CityDetailScreen: {

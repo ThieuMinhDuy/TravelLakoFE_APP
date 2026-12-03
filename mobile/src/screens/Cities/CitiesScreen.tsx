@@ -14,17 +14,8 @@ import { colors, fontFamilies } from '@theme';
 import { SCREEN_NAMES } from '@constants/screenNames';
 import { cityService } from '@services';
 import type { City } from '@appTypes';
+import { normalizeText } from '@utils';
 import { CityCard } from './CityCard';
-
-// Bỏ dấu tiếng Việt + chữ thường để tìm kiếm không dấu ("da nang" tìm ra "Đà Nẵng")
-const normalizeText = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .trim();
 
 /** Màn danh sách thành phố (GET /api/cities), tìm kiếm theo tên không dấu */
 export const CitiesScreen: React.FC = () => {

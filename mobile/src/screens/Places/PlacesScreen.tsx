@@ -17,6 +17,7 @@ import type { RootStackParamList } from '@navigation/types';
 import { placeService, favoriteService } from '@services';
 import { DEFAULT_FILTER_STATE } from '@appTypes';
 import type { FilterState, Place, PlaceType } from '@appTypes';
+import { normalizeText } from '@utils';
 import { HomeSearchBar } from '@screens/Home/components/HomeSearchBar';
 import { PlaceListCard } from './PlaceListCard';
 
@@ -30,6 +31,14 @@ const TYPE_CHIPS: { id: FilterState['type']; label: string }[] = [
 ];
 
 const ALL_TYPES: PlaceType[] = ['attraction', 'hotel', 'restaurant', 'cafe'];
+
+// Tên loại địa điểm, để tìm được theo loại (vd: gõ "khach san")
+const TYPE_SEARCH_LABELS: Record<string, string> = {
+  Attraction: 'Điểm tham quan',
+  Hotel: 'Khách sạn',
+  Restaurant: 'Nhà hàng',
+  Cafe: 'Quán cafe',
+};
 
 /**
  * Màn danh sách địa điểm (GET /api/places/:type):
@@ -45,9 +54,8 @@ export const PlacesScreen: React.FC = () => {
     type: route.params?.type || 'all',
     city: route.params?.cityId || null,
   });
-  const [searchText, setSearchText] = useState('');
-  // Từ khóa đã bấm tìm (chỉ tìm khi bấm Enter, không tìm theo từng ký tự)
-  const [keyword, setKeyword] = useState('');
+  // Ô tìm kiếm: lọc ngay trên máy khi gõ (không gọi lại API)
+  const [searchText, setSearchText] = useState(route.params?.keyword || '');
 
   const [places, setPlaces] = useState<Place[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,9 +67,8 @@ export const PlacesScreen: React.FC = () => {
   // ---------------------------------------------------------------------------
   // Tải danh sách địa điểm theo bộ lọc
   // ---------------------------------------------------------------------------
-  const loadPlaces = useCallback(async (currentFilters: FilterState, searchKeyword: string) => {
+  const loadPlaces = useCallback(async (currentFilters: FilterState) => {
     const city = currentFilters.city || undefined;
-    const search = searchKeyword.trim() || undefined;
     // Giá ở mức mặc định thì không gửi lên API
     const minPrice = currentFilters.minPrice > 0 ? currentFilters.minPrice : undefined;
     const maxPrice =
@@ -74,7 +81,6 @@ export const PlacesScreen: React.FC = () => {
       types.map((type) =>
         placeService.getPlaces(type, {
           city,
-          search,
           // Điểm tham quan dùng minFee/maxFee, các loại khác dùng minPrice/maxPrice
           minFee: type === 'attraction' ? minPrice : undefined,
           maxFee: type === 'attraction' ? maxPrice : undefined,
@@ -92,17 +98,28 @@ export const PlacesScreen: React.FC = () => {
     setIsRefreshing(false);
   }, []);
 
-  // Tải lại mỗi khi bộ lọc hoặc từ khóa thay đổi
+  // Tải lại mỗi khi bộ lọc thay đổi
   useEffect(() => {
     setIsLoading(true);
-    loadPlaces(filters, keyword);
-  }, [filters, keyword, loadPlaces]);
+    loadPlaces(filters);
+  }, [filters, loadPlaces]);
 
   const onRefresh = () => {
     setIsRefreshing(true);
-    loadPlaces(filters, keyword);
+    loadPlaces(filters);
     loadFavorites();
   };
+
+  // Lọc theo từ khóa ngay trên máy: không dấu, so với tên + địa chỉ + thành phố + loại
+  // ("da nang" ra các địa điểm ở Đà Nẵng, "cau thuan phuoc" ra "Cầu Thuận Phước")
+  const keyword = normalizeText(searchText);
+  const displayedPlaces = keyword
+    ? places.filter((place) => {
+        const typeLabel = TYPE_SEARCH_LABELS[place.itemType || ''] || '';
+        const searchableText = `${place.name} ${place.address || ''} ${place.cityName || ''} ${typeLabel}`;
+        return normalizeText(searchableText).includes(keyword);
+      })
+    : places;
 
   // ---------------------------------------------------------------------------
   // Yêu thích
@@ -158,14 +175,6 @@ export const PlacesScreen: React.FC = () => {
   // ---------------------------------------------------------------------------
   // Tìm kiếm & bộ lọc
   // ---------------------------------------------------------------------------
-  const handleSearchChange = (text: string) => {
-    setSearchText(text);
-    // Xóa hết chữ thì bỏ lọc theo từ khóa
-    if (text.trim().length === 0) {
-      setKeyword('');
-    }
-  };
-
   const handleOpenFilter = () => {
     navigation.navigate(SCREEN_NAMES.FILTER, {
       currentFilters: filters,
@@ -176,7 +185,6 @@ export const PlacesScreen: React.FC = () => {
   const handleClearFilters = () => {
     setFilters(DEFAULT_FILTER_STATE);
     setSearchText('');
-    setKeyword('');
   };
 
   const handleOpenPlace = (place: Place) => {
@@ -195,7 +203,7 @@ export const PlacesScreen: React.FC = () => {
     filters.cuisineType !== null ||
     filters.minPrice > 0 ||
     filters.maxPrice < DEFAULT_FILTER_STATE.maxPrice ||
-    keyword.length > 0;
+    searchText.trim().length > 0;
 
   // Chấm xanh trên nút lọc khi đang dùng bộ lọc nâng cao
   const hasAdvancedFilter =
@@ -210,7 +218,7 @@ export const PlacesScreen: React.FC = () => {
   // ---------------------------------------------------------------------------
   const listHeader = (
     <View style={styles.resultRow}>
-      <AppText style={styles.resultText}>{places.length} địa điểm</AppText>
+      <AppText style={styles.resultText}>{displayedPlaces.length} địa điểm</AppText>
       {isFiltering && (
         <TouchableOpacity activeOpacity={0.7} onPress={handleClearFilters}>
           <AppText style={styles.clearText}>Xóa bộ lọc</AppText>
@@ -244,10 +252,9 @@ export const PlacesScreen: React.FC = () => {
       <View>
         <HomeSearchBar
           value={searchText}
-          onChangeText={handleSearchChange}
-          onSubmitEditing={() => setKeyword(searchText)}
+          onChangeText={setSearchText}
           onFilterPress={handleOpenFilter}
-          placeholder="Tìm địa điểm..."
+          placeholder="Tìm địa điểm, địa chỉ, thành phố..."
         />
         {hasAdvancedFilter && <View style={styles.filterDot} pointerEvents="none" />}
       </View>
@@ -285,7 +292,7 @@ export const PlacesScreen: React.FC = () => {
         </View>
       ) : (
         <FlatList
-          data={places}
+          data={displayedPlaces}
           keyExtractor={(item) => `${item.itemType}-${item._id}`}
           renderItem={({ item }) => (
             <PlaceListCard

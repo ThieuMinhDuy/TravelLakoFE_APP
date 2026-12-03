@@ -14,6 +14,8 @@ interface PriceWaveSliderProps {
   minLimit?: number;
   maxLimit?: number;
   step?: number;
+  /** Tiêu đề hiển thị phía trên thanh trượt */
+  label?: string;
   onChange: (min: number, max: number) => void;
 }
 
@@ -26,6 +28,7 @@ export const PriceWaveSlider: React.FC<PriceWaveSliderProps> = ({
   minLimit = 0,
   maxLimit = 10000000, // 10.000.000 đ
   step = 100000, // Bước nhảy 100.000 đ
+  label = 'Khoảng giá',
   onChange,
 }) => {
   const [sliderWidth, setSliderWidth] = useState(300);
@@ -169,7 +172,7 @@ export const PriceWaveSlider: React.FC<PriceWaveSliderProps> = ({
     <View style={styles.container}>
       {/* Header dòng thông tin giá */}
       <View style={styles.priceRow}>
-        <AppText style={styles.label}>Khoảng giá</AppText>
+        <AppText style={styles.label}>{label}</AppText>
         <AppText style={styles.valueText}>
           {formatPrice(localMin)} - {formatPrice(localMax, true)}
         </AppText>

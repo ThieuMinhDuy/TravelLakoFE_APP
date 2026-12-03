@@ -8,13 +8,9 @@ import {
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { ScreenWrapper, AppText, AppIcon } from '@components/common';
 import { colors, fontFamilies } from '@theme';
-import { cityService } from '@services';
+import { cityService, placeService } from '@services';
 import type { City } from '@appTypes';
-import {
-  FilterState,
-  DEFAULT_FILTER_STATE,
-  POPULAR_CUISINE_TYPES,
-} from '@appTypes';
+import { FilterState, DEFAULT_FILTER_STATE } from '@appTypes';
 import { PriceWaveSlider } from './components/PriceWaveSlider';
 import type { RootStackParamList } from '@navigation/types';
 
@@ -37,6 +33,15 @@ const STAR_OPTIONS = [
   { value: 1, label: '1 ★' },
 ];
 
+// Khoảng giá của thanh trượt theo từng loại địa điểm (chọn theo giá thực tế trong dữ liệu)
+const PRICE_RANGES: Record<FilterState['type'], { max: number; step: number; label: string }> = {
+  all: { max: 5000000, step: 50000, label: 'Khoảng giá' },
+  attraction: { max: 500000, step: 10000, label: 'Giá vé' },
+  hotel: { max: 5000000, step: 100000, label: 'Giá phòng / đêm' },
+  restaurant: { max: 500000, step: 10000, label: 'Giá tham khảo' },
+  cafe: { max: 200000, step: 5000, label: 'Giá tham khảo' },
+};
+
 export const FilterScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<FilterScreenRouteProp>();
@@ -47,25 +52,55 @@ export const FilterScreen: React.FC = () => {
 
   const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [cities, setCities] = useState<City[]>([]);
+  // Các loại ẩm thực có thật trong dữ liệu nhà hàng
+  const [cuisineTypes, setCuisineTypes] = useState<string[]>([]);
 
-  // Tải danh sách thành phố từ API GET /cities
+  // Tải danh sách thành phố (GET /cities) và các loại ẩm thực (GET /places/restaurant)
   useEffect(() => {
     let isMounted = true;
-    const fetchCities = async () => {
+    const fetchFilterOptions = async () => {
       try {
-        const fetched = await cityService.getCities();
+        const [fetchedCities, restaurants] = await Promise.all([
+          cityService.getCities(),
+          placeService.getRestaurants(),
+        ]);
+
+        // Gom các loại ẩm thực khác nhau, bỏ giá trị rỗng, sắp xếp A-Z
+        const types: string[] = [];
+        restaurants.forEach((restaurant) => {
+          const cuisine = restaurant.cuisineType?.trim();
+          if (cuisine && !types.includes(cuisine)) {
+            types.push(cuisine);
+          }
+        });
+        types.sort((a, b) => a.localeCompare(b, 'vi'));
+
         if (isMounted) {
-          setCities(fetched);
+          setCities(fetchedCities);
+          setCuisineTypes(types);
         }
       } catch (error) {
-        console.warn('Lỗi khi tải danh sách thành phố trong bộ lọc:', error);
+        console.warn('Lỗi khi tải dữ liệu bộ lọc:', error);
       }
     };
-    fetchCities();
+    fetchFilterOptions();
     return () => {
       isMounted = false;
     };
   }, []);
+
+  // Khoảng giá của thanh trượt theo loại đang chọn
+  const priceRange = PRICE_RANGES[filters.type];
+
+  // Đổi loại địa điểm: reset giá vì mỗi loại có khoảng giá khác nhau
+  const handleTypeChange = (type: FilterState['type']) => {
+    setFilters((prev) => ({
+      ...prev,
+      type,
+      minPrice: DEFAULT_FILTER_STATE.minPrice,
+      maxPrice: DEFAULT_FILTER_STATE.maxPrice,
+    }));
+  };
 
   // Xóa toàn bộ bộ lọc
   const handleClearAll = () => {
@@ -130,12 +165,7 @@ export const FilterScreen: React.FC = () => {
                       key={typeItem.id}
                       style={[styles.chip, isSelected && styles.chipActive]}
                       activeOpacity={0.8}
-                      onPress={() =>
-                        setFilters((p) => ({
-                          ...p,
-                          type: typeItem.id as any,
-                        }))
-                      }
+                      onPress={() => handleTypeChange(typeItem.id)}
                     >
                       <AppText
                         style={[
@@ -152,15 +182,21 @@ export const FilterScreen: React.FC = () => {
           </ScrollView>
         </View>
 
-        {/* Khoảng giá (minPrice / maxPrice cho hotel, restaurant, cafe; minFee / maxFee cho attraction) */}
+        {/* Khoảng giá: khoảng & bước nhảy thay đổi theo loại địa điểm đang chọn.
+            key={filters.type} để thanh trượt vẽ lại khi đổi loại. */}
         <PriceWaveSlider
+          key={filters.type}
+          label={priceRange.label}
           minPrice={filters.minPrice}
           maxPrice={filters.maxPrice}
+          maxLimit={priceRange.max}
+          step={priceRange.step}
           onChange={(min, max) => {
             setFilters((prev) => ({
               ...prev,
               minPrice: min,
-              maxPrice: max,
+              // Kéo hết bên phải = không giới hạn giá tối đa
+              maxPrice: max >= priceRange.max ? DEFAULT_FILTER_STATE.maxPrice : max,
             }));
           }}
         />
@@ -259,8 +295,9 @@ export const FilterScreen: React.FC = () => {
           </View>
         )}
 
-                  {/* Loại ẩm thực (cuisineType: chỉ cho restaurant theo Swagger) */}
-                  {(filters.type === 'all' || filters.type === 'restaurant') && (
+                  {/* Loại ẩm thực (cuisineType: chỉ cho restaurant), lấy từ dữ liệu thật */}
+                  {(filters.type === 'all' || filters.type === 'restaurant') &&
+                    cuisineTypes.length > 0 && (
                     <View style={styles.section}>
                       <AppText style={styles.sectionTitle}>Loại ẩm thực (cuisineType)</AppText>
                       <ScrollView
@@ -286,7 +323,7 @@ export const FilterScreen: React.FC = () => {
                 </AppText>
                         </TouchableOpacity>
 
-                        {POPULAR_CUISINE_TYPES.map((cuisine) => {
+                        {cuisineTypes.map((cuisine) => {
                           const isSelected = filters.cuisineType === cuisine;
                           return (
                             <TouchableOpacity

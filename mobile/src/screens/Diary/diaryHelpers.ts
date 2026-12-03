@@ -1,5 +1,5 @@
 import type { DiaryTrip, DiaryTripDetail, TripDiary } from '@appTypes';
-import { formatDate } from '@utils';
+import { formatDate, normalizeText } from '@utils';
 
 /** Số ảnh tối đa trong nhật ký mỗi chuyến đi (giống bản web) */
 export const DIARY_MAX_PHOTOS = 10;
@@ -128,15 +128,8 @@ export const computeYearStats = (
     }),
   );
 
-/** Bỏ dấu tiếng Việt + chữ thường để tìm kiếm không dấu */
-export const normalizeText = (value: string): string =>
-  value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .trim();
+/** Bỏ dấu tiếng Việt + chữ thường để tìm kiếm không dấu (dùng hàm chung trong utils) */
+export { normalizeText };
 
 /** Lọc chuyến đã đi theo trạng thái viết nhật ký và từ khóa (tên chuyến, thành phố, ghi chú) */
 export const filterDiaryTrips = (

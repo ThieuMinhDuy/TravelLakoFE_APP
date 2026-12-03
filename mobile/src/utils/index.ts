@@ -75,3 +75,20 @@ export const isWithinCheckInRadius = (
   const distance = calculateDistanceInMeters(userCoords, placeCoords);
   return distance <= thresholdMeters;
 };
+
+// ----------------------------------------------------------------------------
+// 4. VĂN BẢN (Text)
+// ----------------------------------------------------------------------------
+/**
+ * Bỏ dấu tiếng Việt, đổi "đ" thành "d", viết thường và bỏ khoảng trắng thừa.
+ * Dùng để tìm kiếm không dấu: "da nang" khớp với "Đà Nẵng".
+ */
+export const normalizeText = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
