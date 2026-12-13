@@ -28,13 +28,22 @@ import type { AISuggestResponse, AISuggestPlace } from '@appTypes';
 import { tripService } from '@services/trip.service';
 
 interface PlanPreviewModalProps {
-  visible: boolean;
-  onClose: () => void;
-  isLoading: boolean;
-  planData: AISuggestResponse | null;
-  onTripCreated?: () => void;
+  visible: boolean; // Hiện/ẩn modal
+  onClose: () => void; // Đóng modal (không tạo chuyến đi)
+  isLoading: boolean; // Đang chờ AI bóc tách lịch trình
+  planData: AISuggestResponse | null; // Lịch trình AI trả về để xem trước
+  onTripCreated?: () => void; // Gọi sau khi tạo chuyến đi thành công (đánh dấu "Đã lưu" + chuyển tab)
 }
 
+// Đổi Date sang chuỗi 'YYYY-MM-DD' theo giờ máy.
+// Không dùng toISOString() vì nó đổi sang giờ UTC, ở Việt Nam (UTC+7)
+// tạo chuyến trước 7h sáng sẽ bị lệch về ngày hôm trước.
+const toLocalDateString = (date: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+// Chọn icon theo loại địa điểm (khách sạn, nhà hàng, cafe, điểm tham quan)
 const getPlaceTypeIcon = (type: string): IconDefinition => {
   switch (type?.toLowerCase()) {
     case 'hotel':
@@ -49,6 +58,7 @@ const getPlaceTypeIcon = (type: string): IconDefinition => {
   }
 };
 
+// Chọn màu badge theo loại địa điểm
 const getPlaceTypeBadgeVariant = (
   type: string,
 ): 'primary' | 'teal' | 'sand' | 'slate' => {
@@ -72,29 +82,38 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
   planData,
   onTripCreated,
 }) => {
+  // Đang gọi API tạo chuyến đi (hiện loading trên nút xác nhận)
   const [isCreatingTrip, setIsCreatingTrip] = useState(false);
 
+  // Tạo chuyến đi thật từ lịch trình AI đã xem trước
   const handleCreateTrip = async () => {
     if (!planData) return;
+    // Chặn khi AI không nhận diện được thành phố, tránh backend trả lỗi 404
+    if (!planData.city?._id) {
+      Alert.alert('Không thể tạo chuyến đi', 'Không xác định được thành phố của lịch trình này.');
+      return;
+    }
 
     try {
       setIsCreatingTrip(true);
 
-      // Default start date is today, end date calculated from schedule length
+      // Ngày bắt đầu là hôm nay, ngày kết thúc tính theo số ngày của lịch trình
       const startDate = new Date();
       const totalDays = Math.max(planData.schedule?.length || 1, 1);
-      const endDate = new Date();
+      const endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + totalDays - 1);
 
+      // Gửi kèm schedule để backend tạo chuyến đi có sẵn các địa điểm theo từng ngày
       await tripService.createTrip({
         title: planData.suggestedTitle || 'Chuyến đi gợi ý từ AI',
-        city: planData.city?._id || 'unknown',
-        startDate: startDate.toISOString(),
-        endDate: endDate.toISOString(),
-        budget: planData.estimatedTotalCost || 0,
+        city: planData.city._id,
+        startDate: toLocalDateString(startDate),
+        endDate: toLocalDateString(endDate),
+        budget: planData.estimatedTotalCost || 0, // Lấy chi phí ước tính của AI làm ngân sách
         schedule: planData.schedule as any,
       });
 
+      // Báo thành công, bấm "Tuyệt vời" thì đóng modal và báo cho màn chat
       Alert.alert(
         'Tạo chuyến đi thành công!',
         'Lịch trình đã được lưu vào danh sách chuyến đi của bạn.',
@@ -149,7 +168,7 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          {/* Body */}
+          {/* Nội dung: đang tải -> có dữ liệu -> lỗi/không có dữ liệu */}
           {isLoading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color={colors.primary.main} />
@@ -166,7 +185,7 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
             >
-              {/* Trip Overview Card */}
+              {/* Thẻ tổng quan: tên chuyến, thành phố, số ngày, chi phí ước tính */}
               <AppCard style={styles.summaryCard}>
                 <AppText variant="h2" color="main" style={styles.tripTitle}>
                   {planData.suggestedTitle}
@@ -210,7 +229,7 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
                 </View>
               </AppCard>
 
-              {/* Day-by-Day Schedule */}
+              {/* Danh sách lịch trình theo từng ngày */}
               <AppText variant="h3" color="main" style={styles.scheduleHeading}>
                 Chi tiết các ngày
               </AppText>
@@ -242,6 +261,7 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
                               color={colors.primary.main}
                             />
                           </View>
+                          {/* Đường nối timeline, không vẽ ở địa điểm cuối cùng */}
                           {pIndex < (dayItem.places?.length || 0) - 1 && (
                             <View style={styles.placeTimelineLine} />
                           )}
@@ -261,6 +281,7 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
                             )}
                           </View>
 
+                          {/* Backend chưa trả tên địa điểm nên hiện tên dự phòng "Địa điểm #N" */}
                           <AppText variant="bodyBold" color="main" style={styles.placeName}>
                             {place.name || `Địa điểm #${place.order + 1}`}
                           </AppText>
@@ -285,7 +306,7 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
             </View>
           )}
 
-          {/* Footer CTA */}
+          {/* Nút xác nhận tạo chuyến đi, chỉ hiện khi đã có dữ liệu */}
           {planData && !isLoading && (
             <View style={styles.sheetFooter}>
               <AppButton

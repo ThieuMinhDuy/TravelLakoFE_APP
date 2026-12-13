@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import {
   faWandMagicSparkles,
@@ -7,6 +7,7 @@ import {
   faBookmark,
   faRotateRight,
   faClock,
+  faCheck,
 } from '@fortawesome/free-solid-svg-icons';
 import { AppText } from '@components/common';
 import { colors, radius, spacing, shadows } from '@theme';
@@ -15,7 +16,9 @@ import { FormattedAIMessage } from './FormattedAIMessage';
 
 interface ChatMessageBubbleProps {
   message: AIChatMessageUI;
-  onSaveItinerary?: (text: string) => void;
+  onSaveItinerary?: (message: AIChatMessageUI) => void;
+  isSavingItinerary?: boolean;
+  isItinerarySaved?: boolean;
   onRetry?: (message: AIChatMessageUI) => void;
 }
 
@@ -81,6 +84,8 @@ const detectItinerary = (text: string): boolean => {
 export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   message,
   onSaveItinerary,
+  isSavingItinerary = false,
+  isItinerarySaved = false,
   onRetry,
 }) => {
   const isUser = message.role === 'user';
@@ -183,17 +188,30 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
 
             <TouchableOpacity
               activeOpacity={0.8}
-              onPress={() => onSaveItinerary(message.text)}
-              style={styles.saveTripButton}
+              disabled={isSavingItinerary || isItinerarySaved}
+              onPress={() => onSaveItinerary(message)}
+              style={[styles.saveTripButton, isItinerarySaved && styles.savedTripButton]}
             >
-              <FontAwesomeIcon
-                icon={faBookmark}
-                size={14}
-                color="#FFFFFF"
-                style={styles.btnIcon}
-              />
-              <AppText variant="captionMedium" color="white" style={styles.saveTripButtonText}>
-                Lưu lịch trình này
+              {isSavingItinerary ? (
+                <ActivityIndicator size="small" color="#FFFFFF" style={styles.btnIcon} />
+              ) : (
+                <FontAwesomeIcon
+                  icon={isItinerarySaved ? faCheck : faBookmark}
+                  size={14}
+                  color={isItinerarySaved ? colors.primary.main : '#FFFFFF'}
+                  style={styles.btnIcon}
+                />
+              )}
+              <AppText
+                variant="captionMedium"
+                color={isItinerarySaved ? 'primary' : 'white'}
+                style={styles.saveTripButtonText}
+              >
+                {isSavingItinerary
+                  ? 'Đang lưu lịch trình...'
+                  : isItinerarySaved
+                    ? 'Đã lưu lịch trình'
+                    : 'Lưu lịch trình này'}
               </AppText>
             </TouchableOpacity>
           </View>
@@ -325,6 +343,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: spacing.xs + 3,
     marginTop: 4,
+  },
+  savedTripButton: {
+    backgroundColor: colors.background.surface,
+    borderWidth: 1,
+    borderColor: colors.primary.border,
   },
   btnIcon: {
     marginRight: 6,

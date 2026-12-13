@@ -60,13 +60,10 @@ export const API_URLS = {
   // Upload (/upload)
   UPLOAD: '/upload',
 
-  // Gemini AI (/api/ai)
+  // Gemini AI (/ai)
   AI: {
     CHAT: '/ai/chat',
     SUGGEST: '/ai/suggest',
     OPTIMIZE: (tripId: string) => `/ai/optimize/${tripId}`,
-    GENERATE_PLAN: '/ai/generate-plan',
-    PARSE_ITINERARY: '/ai/parse-itinerary',
-    OPTIMIZE_ROUTE: '/ai/optimize-route',
   },
 } as const;

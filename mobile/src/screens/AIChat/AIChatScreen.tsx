@@ -48,6 +48,8 @@ export const AIChatScreen: React.FC = () => {
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [previewPlanData, setPreviewPlanData] = useState<AISuggestResponse | null>(null);
+  const [savingMessageId, setSavingMessageId] = useState<string | null>(null);
+  const [savedMessageIds, setSavedMessageIds] = useState<string[]>([]);
 
   const flatListRef = useRef<FlatList>(null);
 
@@ -108,22 +110,13 @@ export const AIChatScreen: React.FC = () => {
       status: 'sending',
     };
 
-    // Chuẩn bị payload lịch sử gửi lên Backend theo đúng chuẩn API
-    const historyPayload = localMessages.map((m) => ({
-      role: m.role,
-      parts: [{ text: m.text }],
-    }));
-
     // Cập nhật Optimistic ngay lên UI
     setLocalMessages((prev) => [...prev, userMessage]);
     setIsThinking(true);
     scrollToBottom();
 
     try {
-      const response = await aiService.sendMessage({
-        message: messageContent,
-        history: historyPayload,
-      });
+      const response = await aiService.sendMessage({ message: messageContent });
 
       // Đánh dấu tin nhắn user gửi thành công
       setLocalMessages((prev) =>
@@ -172,6 +165,7 @@ export const AIChatScreen: React.FC = () => {
       queryClient.setQueryData([QUERY_KEYS.AI_CHAT_HISTORY], []);
       // Reset về mảng rỗng -> Hiện lại màn hình chào GeminiWelcomeView
       setLocalMessages([]);
+      setSavedMessageIds([]);
       setIsClearModalVisible(false);
     } catch (error: any) {
       Alert.alert('Lỗi', error?.message || 'Không thể xóa lịch sử chat.');
@@ -181,16 +175,31 @@ export const AIChatScreen: React.FC = () => {
   };
 
   // 5. Bóc tách và Xem trước lịch trình từ đoạn chat AI
-  const handleSaveItinerary = async (itineraryText: string) => {
+  const handleSaveItinerary = async (message: AIChatMessageUI) => {
+    if (savingMessageId || savedMessageIds.includes(message.id)) return;
+
+    setSavingMessageId(message.id);
     setIsPreviewVisible(true);
     setIsPreviewLoading(true);
     setPreviewPlanData(null);
 
     try {
       const planResponse = await aiService.suggestItinerary({
-        notes: itineraryText,
+        notes: message.text,
         isParse: true,
       });
+
+      const hasPlaces = planResponse.schedule?.some((day) => (day.places?.length ?? 0) > 0);
+      if (!planResponse.city?._id || !hasPlaces) {
+        setIsPreviewVisible(false);
+        setSavingMessageId(null);
+        Alert.alert(
+          'Chưa trích xuất được lịch trình',
+          'Chưa trích xuất được địa điểm cụ thể từ lịch trình này. Hãy yêu cầu AI nêu rõ tên thành phố và địa điểm nhé!',
+        );
+        return;
+      }
+
       setPreviewPlanData(planResponse);
     } catch (error: any) {
       Alert.alert(
@@ -198,12 +207,23 @@ export const AIChatScreen: React.FC = () => {
         error?.message || 'Không thể trích xuất lịch trình từ đoạn tin nhắn này.',
       );
       setIsPreviewVisible(false);
+      setSavingMessageId(null);
     } finally {
       setIsPreviewLoading(false);
     }
   };
 
+  const handleClosePreview = () => {
+    setIsPreviewVisible(false);
+    setSavingMessageId(null);
+  };
+
   const handleTripCreated = () => {
+    if (savingMessageId) {
+      const savedId = savingMessageId;
+      setSavedMessageIds((prev) => (prev.includes(savedId) ? prev : [...prev, savedId]));
+    }
+    setSavingMessageId(null);
     setIsPreviewVisible(false);
     navigation.navigate(SCREEN_NAMES.SCHEDULE_TAB as any);
   };
@@ -245,11 +265,14 @@ export const AIChatScreen: React.FC = () => {
           <FlatList
             ref={flatListRef}
             data={localMessages}
+            extraData={[savingMessageId, savedMessageIds]}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <ChatMessageBubble
                 message={item}
                 onSaveItinerary={handleSaveItinerary}
+                isSavingItinerary={savingMessageId === item.id}
+                isItinerarySaved={savedMessageIds.includes(item.id)}
                 onRetry={handleRetryMessage}
               />
             )}
@@ -280,7 +303,7 @@ export const AIChatScreen: React.FC = () => {
       {/* Modal xem trước và lưu lịch trình */}
       <PlanPreviewModal
         visible={isPreviewVisible}
-        onClose={() => setIsPreviewVisible(false)}
+        onClose={handleClosePreview}
         planData={previewPlanData}
         isLoading={isPreviewLoading}
         onTripCreated={handleTripCreated}
