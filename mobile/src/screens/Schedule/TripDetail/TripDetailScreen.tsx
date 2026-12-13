@@ -27,6 +27,7 @@ import {
   PlaceTimelineItem,
   AddPlaceModal,
   AIOptimizeModal,
+  EditTripModal,
   TripDiarySection,
 } from './components';
 
@@ -43,6 +44,7 @@ export const TripDetailScreen: React.FC = () => {
   const [activeDay, setActiveDay] = useState(1);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isOptimizeModalOpen, setIsOptimizeModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeletingTrip, setIsDeletingTrip] = useState(false);
 
   // Fetch dữ liệu chuyến đi
@@ -170,6 +172,7 @@ export const TripDetailScreen: React.FC = () => {
             onBack={() => navigation.goBack()}
             onDelete={handleDeleteTrip}
             onOpenAIOptimize={() => setIsOptimizeModalOpen(true)}
+            onOpenEdit={() => setIsEditModalOpen(true)}
             isDeleting={isDeletingTrip}
           />
 
@@ -304,6 +307,18 @@ export const TripDetailScreen: React.FC = () => {
         totalDays={totalDays}
         onClose={() => setIsAddModalOpen(false)}
         onSuccess={() => refetch()}
+      />
+
+      {/* Modal Chỉnh Sửa Thông Tin Chuyến Đi */}
+      <EditTripModal
+        visible={isEditModalOpen}
+        trip={trip}
+        onClose={() => setIsEditModalOpen(false)}
+        onSuccess={() => {
+          setIsEditModalOpen(false);
+          refetch();
+          queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.USER_TRIPS] });
+        }}
       />
 
       {/* Modal Tối Ưu Lộ Trình Bằng AI */}

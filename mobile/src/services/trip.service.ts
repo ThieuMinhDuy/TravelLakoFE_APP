@@ -4,6 +4,7 @@ import type {
   Trip,
   TripsGroupedResponse,
   CreateTripPayload,
+  UpdateTripMetadataPayload,
   AddPlacePayload,
   ReorderSchedulePayload,
   CheckInPlacePayload,
@@ -94,6 +95,18 @@ export const tripService = {
    */
   async deleteTrip(tripId: string): Promise<void> {
     await apiClient.delete<any>(API_URLS.TRIPS.DELETE(tripId));
+  },
+
+  /**
+   * PUT /trips/:id
+   * Cập nhật thông tin chuyến đi (tên, ngân sách)
+   */
+  async updateTripMetadata(
+    tripId: string,
+    payload: UpdateTripMetadataPayload,
+  ): Promise<Trip> {
+    const res = await apiClient.put<any>(API_URLS.TRIPS.DETAIL(tripId), payload);
+    return res.data?.data || res.data;
   },
 
   /**

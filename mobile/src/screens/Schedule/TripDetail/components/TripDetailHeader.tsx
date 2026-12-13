@@ -8,6 +8,7 @@ import {
   faCalendarDays,
   faWallet,
   faWandMagicSparkles,
+  faPen,
 } from '@fortawesome/free-solid-svg-icons';
 import { AppText } from '@components/common';
 import { colors, spacing, radius } from '@theme';
@@ -19,6 +20,7 @@ export interface TripDetailHeaderProps {
   onBack: () => void;
   onDelete: () => void;
   onOpenAIOptimize?: () => void;
+  onOpenEdit?: () => void;
   isDeleting?: boolean;
 }
 
@@ -27,6 +29,7 @@ export const TripDetailHeader: React.FC<TripDetailHeaderProps> = ({
   onBack,
   onDelete,
   onOpenAIOptimize,
+  onOpenEdit,
   isDeleting = false,
 }) => {
   const cityInfo =
@@ -65,6 +68,18 @@ export const TripDetailHeader: React.FC<TripDetailHeaderProps> = ({
         </AppText>
 
         <View style={styles.rightActions}>
+          {/* Nút Chỉnh sửa thông tin chuyến đi */}
+          {onOpenEdit && (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={onOpenEdit}
+              style={styles.iconBtn}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <FontAwesomeIcon icon={faPen} size={14} color={colors.text.main} />
+            </TouchableOpacity>
+          )}
+
           {/* Nút Tối ưu lộ trình AI */}
           {onOpenAIOptimize && (
             <TouchableOpacity

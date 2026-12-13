@@ -101,6 +101,15 @@ export interface CreateTripPayload {
 }
 
 /**
+ * Payload cập nhật thông tin chuyến đi: PUT /trips/:id
+ * BE hiện chỉ xử lý title và budget.
+ */
+export interface UpdateTripMetadataPayload {
+  title?: string;
+  budget?: number;
+}
+
+/**
  * Payload thêm địa điểm vào ngày: POST /trips/:id/schedule/places
  */
 export interface AddPlacePayload {
