@@ -7,6 +7,7 @@ import type {
   AISuggestPayload,
   AISuggestResponse,
   AIOptimizePayload,
+  AIOptimizePreviewResponse,
 } from '@appTypes';
 
 export const aiService = {
@@ -86,6 +87,21 @@ export const aiService = {
    */
   async optimizeTrip(tripId: string, payload: AIOptimizePayload): Promise<any> {
     const res = await apiClient.post<any>(API_URLS.AI.OPTIMIZE(tripId), payload);
+    return res.data;
+  },
+
+  /**
+   * POST /api/ai/optimize/{tripId}?preview=true
+   * Lấy bản xem trước thứ tự tối ưu, chưa lưu vào DB
+   */
+  async previewOptimizeTrip(
+    tripId: string,
+    payload: AIOptimizePayload,
+  ): Promise<AIOptimizePreviewResponse> {
+    const res = await apiClient.post<AIOptimizePreviewResponse>(
+      API_URLS.AI.OPTIMIZE(tripId),
+      { ...payload, preview: true },
+    );
     return res.data;
   },
 };

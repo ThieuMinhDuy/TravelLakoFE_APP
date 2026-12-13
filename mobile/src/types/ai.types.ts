@@ -17,7 +17,7 @@ export interface AIChatPart {
 export interface AIChatHistoryItem {
   _id?: string;
   role: AIChatRole;
-  parts: AIChatPart[]; // Nội dung tin nhắn, ghép các parts lại để hiển thị
+  parts: AIChatPart[]; 
   createdAt?: string;
 }
 
@@ -25,14 +25,13 @@ export interface AIChatHistoryItem {
  * Tin nhắn dùng để hiển thị trên giao diện (đã chuyển đổi từ dữ liệu server).
  */
 export interface AIChatMessageUI {
-  id: string; // ID duy nhất để render list và đánh dấu trạng thái "Đã lưu"
+  id: string; 
   role: AIChatRole;
-  text: string; // Nội dung đã ghép từ parts
+  text: string; 
   createdAt: string;
-  status?: 'sending' | 'sent' | 'error'; // Trạng thái gửi (dùng cho tin nhắn của user)
-  isItinerary?: boolean; // Đánh dấu tin nhắn là lịch trình để hiện nút "Lưu lịch trình"
+  status?: 'sending' | 'sent' | 'error'; 
+  isItinerary?: boolean; 
 }
-
 /**
  * Dữ liệu gửi khi chat: POST /ai/chat
  * Chỉ cần gửi tin nhắn, backend tự lấy lịch sử hội thoại từ DB.
@@ -54,10 +53,10 @@ export interface SendChatResponse {
  * Các trường name, price, address, image, timeSlot là tùy chọn (chưa có từ backend).
  */
 export interface AISuggestPlace {
-  placeType: 'Hotel' | 'Attraction' | 'Restaurant' | 'Cafe' | string; // Loại địa điểm
-  placeId: string; // ID địa điểm trong DB
-  order: number; // Thứ tự đi trong ngày (0, 1, 2...)
-  note?: string; // Gợi ý/ghi chú của AI cho địa điểm này
+  placeType: 'Hotel' | 'Attraction' | 'Restaurant' | 'Cafe' | string;
+  placeId: string;
+  note?: string;
+  order?: number;
   timeSlot?: string;
   name?: string;
   price?: number;
@@ -67,13 +66,13 @@ export interface AISuggestPlace {
 
 // Lịch trình của một ngày trong gợi ý AI
 export interface AISuggestDay {
-  day: number; // Số thứ tự ngày (1, 2, 3...)
+  day: number; 
   places: AISuggestPlace[];
 }
 
 // Thành phố mà AI nhận diện được cho lịch trình
 export interface AISuggestCity {
-  _id: string; // Bắt buộc có để tạo chuyến đi (POST /trips)
+  _id: string; 
   name: string;
   image?: string;
 }
@@ -84,9 +83,9 @@ export interface AISuggestCity {
 export interface AISuggestResponse {
   success: boolean;
   city: AISuggestCity;
-  suggestedTitle: string; // Tên chuyến đi do AI gợi ý
-  estimatedTotalCost: number; // Tổng chi phí ước tính (VNĐ), dùng làm ngân sách chuyến đi
-  schedule: AISuggestDay[]; // Lịch trình theo từng ngày
+  suggestedTitle: string; 
+  estimatedTotalCost: number; 
+  schedule: AISuggestDay[]; 
 }
 
 /**
@@ -95,20 +94,32 @@ export interface AISuggestResponse {
  * - Bóc tách từ chat: truyền notes (nội dung tin nhắn AI) và isParse = true.
  */
 export interface AISuggestPayload {
-  cityId?: string; // ID thành phố (không bắt buộc nếu notes có tên thành phố)
+  cityId?: string; 
   startDate?: string;
   endDate?: string;
-  budget?: string; // 'Tiết kiệm' | 'Trung bình' | 'Sang trọng'
-  preferences?: string; // Sở thích du lịch
-  notes?: string; // Lời nhắn thêm, hoặc văn bản lịch trình cần bóc tách
-  isParse?: boolean; // true = bóc tách lịch trình từ chat, false = sinh mới
+  budget?: string; 
+  preferences?: string; 
+  notes?: string; 
+  isParse?: boolean; 
 }
 
 /**
  * Dữ liệu gửi lên POST /ai/optimize/:tripId (tối ưu thứ tự di chuyển).
  */
 export interface AIOptimizePayload {
-  notes?: string; // Yêu cầu tối ưu đặc biệt của người dùng
-  preview?: boolean; // true = chỉ xem trước, false = lưu vào DB
-  optimizedSchedule?: any[]; // Lịch trình đã xem trước, gửi kèm khi lưu để không gọi AI lần nữa
+  notes?: string;
+  preview?: boolean;
+  optimizedSchedule?: any[];
+}
+
+/**
+ * Kết quả preview từ POST /ai/optimize/:tripId (preview=true, chưa lưu DB).
+ * placeId ở đây chỉ là chuỗi ID (không populate), nên FE cần tự tra tên địa điểm
+ * từ trip chi tiết đang có để hiển thị.
+ */
+export interface AIOptimizePreviewResponse {
+  _id: string;
+  title: string;
+  schedule: AISuggestDay[];
+  preview: boolean;
 }

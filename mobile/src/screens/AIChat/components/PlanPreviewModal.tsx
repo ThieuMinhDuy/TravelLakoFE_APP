@@ -28,11 +28,11 @@ import type { AISuggestResponse, AISuggestPlace } from '@appTypes';
 import { tripService } from '@services/trip.service';
 
 interface PlanPreviewModalProps {
-  visible: boolean; // Hiện/ẩn modal
-  onClose: () => void; // Đóng modal (không tạo chuyến đi)
-  isLoading: boolean; // Đang chờ AI bóc tách lịch trình
-  planData: AISuggestResponse | null; // Lịch trình AI trả về để xem trước
-  onTripCreated?: () => void; // Gọi sau khi tạo chuyến đi thành công (đánh dấu "Đã lưu" + chuyển tab)
+  visible: boolean; 
+  onClose: () => void; 
+  isLoading: boolean; 
+  planData: AISuggestResponse | null; 
+  onTripCreated?: () => void; 
 }
 
 // Đổi Date sang chuỗi 'YYYY-MM-DD' theo giờ máy.
@@ -283,7 +283,7 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
 
                           {/* Backend chưa trả tên địa điểm nên hiện tên dự phòng "Địa điểm #N" */}
                           <AppText variant="bodyBold" color="main" style={styles.placeName}>
-                            {place.name || `Địa điểm #${place.order + 1}`}
+                            {place.name || `Địa điểm #${(place.order ?? 0) + 1}`}
                           </AppText>
 
                           {place.note && (

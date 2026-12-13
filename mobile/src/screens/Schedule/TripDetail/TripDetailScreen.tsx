@@ -310,6 +310,7 @@ export const TripDetailScreen: React.FC = () => {
       <AIOptimizeModal
         visible={isOptimizeModalOpen}
         tripId={tripId}
+        trip={trip}
         onClose={() => setIsOptimizeModalOpen(false)}
         onSuccess={() => refetch()}
       />
