@@ -44,6 +44,18 @@ export const AIOptimizeModal: React.FC<AIOptimizeModalProps> = ({
 
   // Bước 1: gọi AI lấy bản xem trước thứ tự mới (chưa lưu DB)
   const handlePreview = async () => {
+    // BE chỉ gửi những ngày có từ 3 địa điểm trở lên cho Gemini (2 địa điểm trở xuống
+    // không cần tối ưu); nếu không có ngày nào như vậy thì BE trả trip nguyên trạng
+    // — chặn trước cho đỡ gọi API.
+    const hasOptimizableDay = trip?.schedule?.some((d) => (d.places?.length ?? 0) > 2);
+    if (!hasOptimizableDay) {
+      Alert.alert(
+        'Không thể tối ưu',
+        'Lịch trình hiện tại không có ngày nào có từ 3 địa điểm để sắp xếp lại.',
+      );
+      return;
+    }
+
     try {
       setIsOptimizing(true);
       const result = await aiService.previewOptimizeTrip(tripId, {
@@ -51,10 +63,7 @@ export const AIOptimizeModal: React.FC<AIOptimizeModalProps> = ({
       });
 
       if (!result?.schedule?.length) {
-        Alert.alert(
-          'Không thể tối ưu',
-          'Lịch trình hiện tại không có đủ địa điểm để sắp xếp lại (mỗi ngày cần từ 2 địa điểm trở lên).',
-        );
+        Alert.alert('Không thể tối ưu', 'Không nhận được bản xem trước từ AI.');
         return;
       }
 
