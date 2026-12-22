@@ -10,9 +10,9 @@ export type AuthStackParamList = {
   OnboardingScreen: undefined;
   LoginScreen: undefined;
   RegisterScreen: undefined;
-  VerifyOtpScreen: { email: string };
+  VerifyOtpScreen: { email: string; sentAt?: number };
   ForgotPasswordScreen: undefined;
-  ResetPasswordScreen: { email: string };
+  ResetPasswordScreen: { email: string; sentAt: number };
 };
 
 /**
