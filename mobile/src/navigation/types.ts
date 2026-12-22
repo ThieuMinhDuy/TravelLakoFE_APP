@@ -36,6 +36,7 @@ export type RootStackParamList = {
   ProfileScreen: undefined;
   EditProfileScreen: undefined;
   SettingsScreen: undefined;
+  ChangePasswordScreen: undefined;
   FilterScreen: {
     currentFilters?: FilterState;
     onApply?: (filters: FilterState) => void;
