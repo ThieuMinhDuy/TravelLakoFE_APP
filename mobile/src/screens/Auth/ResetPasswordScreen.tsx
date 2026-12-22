@@ -1,6 +1,7 @@
-import { isOtp } from '@utils/authValidation';
+import { useOtpTimers } from '@hooks/useAuthTimers';
+import { isOtp, isStrongPassword } from '@utils/authValidation';
 import { AuthBrand } from '@components/common/AuthBrand';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -23,6 +24,7 @@ export interface ResetPasswordScreenProps {
   route: {
     params: {
       email: string;
+      sentAt: number;
     };
   };
 }
@@ -34,20 +36,9 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
   const navigation = useAuthNavigation();
   const insets = useSafeAreaInsets();
 
-  const [deadline, setDeadline] = useState(Date.now() + 300000);
-  const [resendAt, setResendAt] = useState(Date.now() + 60000);
-  const [seconds, setSeconds] = useState(300);
-  const [cooldown, setCooldown] = useState(60);
+  const otpTimers = useOtpTimers(route.params.sentAt);
+  const cooldown = otpTimers.cooldown;
   const [resending, setResending] = useState(false);
-  useEffect(() => {
-    const tick = () => {
-      setSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
-      setCooldown(Math.max(0, Math.ceil((resendAt - Date.now()) / 1000)));
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [deadline, resendAt]);
   const resend = async () => {
     if (cooldown || resending || isLoading) return;
     try {
@@ -55,9 +46,9 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
       setErrorMessage('');
       await authService.forgotPassword(email);
       setOtp('');
-      setDeadline(Date.now() + 300000);
-      setResendAt(Date.now() + 60000);
+      otpTimers.onSent();
     } catch (error) {
+      otpTimers.onResendError(error as Error);
       setErrorMessage((error as Error).message);
     } finally {
       setResending(false);
@@ -91,7 +82,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
     } else if (newPassword.length < 6) {
       setNewPasswordError('Mật khẩu phải có ít nhất 6 ký tự.');
       isValid = false;
-    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(newPassword)) {
+    } else if (!isStrongPassword(newPassword)) {
       setNewPasswordError('Mật khẩu phải có chữ hoa, chữ thường và số.');
       isValid = false;
     }
@@ -106,7 +97,8 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
 
   const handleReset = async () => {
     if (isLoading || resending) return;
-    if (!seconds) {
+    if (otpTimers.retryAfter) return;
+    if (otpTimers.expired) {
       setErrorMessage('Mã đã hết hạn. Vui lòng gửi lại mã.');
       return;
     }
@@ -186,10 +178,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
             </View>
           ) : null}
 
-          <AppText>
-            Mã hết hạn sau {Math.floor(seconds / 60)}:
-            {String(seconds % 60).padStart(2, '0')}
-          </AppText>
+          <AppText>{otpTimers.label}</AppText>
           <TouchableOpacity
             disabled={!!cooldown || resending || isLoading}
             onPress={resend}
@@ -247,13 +236,24 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={handleReset}
-              disabled={isLoading || resending}
-              style={[styles.submitBtn, isLoading && styles.btnDisabled]}
+              disabled={
+                isLoading ||
+                resending ||
+                otpTimers.expired ||
+                otpTimers.retryAfter > 0
+              }
+              style={[
+                styles.submitBtn,
+                (isLoading || otpTimers.expired || otpTimers.retryAfter > 0) &&
+                  styles.btnDisabled,
+              ]}
             >
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
-                <AppText style={styles.submitBtnText}>Lưu mật khẩu</AppText>
+                <AppText style={styles.submitBtnText}>
+                  'Lưu mật khẩu'
+                </AppText>
               )}
             </TouchableOpacity>
           </View>
