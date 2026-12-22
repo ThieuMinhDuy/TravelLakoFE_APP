@@ -35,21 +35,23 @@ export const API_URLS = {
   // Reviews (/reviews)
   REVIEWS: {
     CREATE: '/reviews',
-    BY_PLACE: (placeId: string) => `/reviews/place/${placeId}`,
+    BY_PLACE: (itemType: string, itemId: string) => `/reviews/${itemType}/${itemId}`,
+    DELETE: (id: string) => `/reviews/${id}`,
   },
 
   // Favorites (/favorites)
   FAVORITES: {
     BASE: '/favorites',
-    TOGGLE: (placeId: string) => `/favorites/${placeId}`,
+    REMOVE: (favoriteId: string) => `/favorites/${favoriteId}`,
   },
 
   // Trips (/trips)
   TRIPS: {
     BASE: '/trips',
     DETAIL: (id: string) => `/trips/${id}`,
-    DELETE: (id: string) => `/trips/${id}`,
     ADD_PLACE: (id: string) => `/trips/${id}/schedule/places`,
+    UPDATE_SCHEDULE: (id: string) => `/trips/${id}/schedule`,
+    DELETE: (id: string) => `/trips/${id}`,
     DELETE_PLACE: (tripId: string, subId: string) => `/trips/${tripId}/schedule/places/${subId}`,
     REORDER_SCHEDULE: (id: string) => `/trips/${id}/schedule/reorder`,
     CHECK_IN_PLACE: (tripId: string, subId: string) =>

@@ -28,6 +28,26 @@ export const SCREEN_NAMES = {
   EDIT_PROFILE: 'EditProfileScreen',
   SETTINGS: 'SettingsScreen',
 
+  // Home / Discovery Flow
+  FILTER: 'FilterScreen',
+  PLACE_DETAIL: 'PlaceDetailScreen',
+
+  // Diary Flow
+  TRIP_DIARY: 'TripDiaryScreen',
+
+  // Favorites
+  FAVORITES: 'FavoritesScreen',
+
+  // Places
+  PLACES: 'PlacesScreen',
+
+  // Cities
+  CITIES: 'CitiesScreen',
+  CITY_DETAIL: 'CityDetailScreen',
+
+  // Cẩm nang du lịch
+  TRAVEL_ARTICLE: 'TravelArticleScreen',
+
   // Schedule Flow
   TRIP_DETAIL: 'TripDetailScreen',
 } as const;

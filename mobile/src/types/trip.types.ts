@@ -1,9 +1,10 @@
 import type { Coordinates } from './api.types';
+import type { PlaceItemType } from './review.types';
 
 /**
  * Phân loại địa điểm trong lịch trình
  */
-export type TripPlaceType = 'Attraction' | 'Hotel' | 'Restaurant' | 'Cafe' | string;
+export type TripPlaceType = PlaceItemType | 'Attraction' | 'Hotel' | 'Restaurant' | 'Cafe' | string;
 
 /**
  * Thông tin chi tiết địa điểm khi đã được backend populate
@@ -25,10 +26,10 @@ export interface PlacePopulated {
  * Một địa điểm nằm trong lịch trình ngày
  */
 export interface PlaceInSchedule {
-  _id: string; // subId dùng cho xóa, check-in, reorder
+  _id?: string; // subId dùng cho xóa, check-in, reorder
   placeType: TripPlaceType;
   placeId: string | PlacePopulated; // Object khi populate (GET /trips/:id), string ID khi chưa populate
-  order: number;
+  order?: number;
   note?: string;
   visited?: boolean;
   checkInTime?: string | null;
@@ -72,7 +73,7 @@ export interface Trip {
   city: string | TripCity; // string ID trong danh sách, object khi populate ở màn chi tiết
   startDate: string;
   endDate: string;
-  budget: number;
+  budget?: number;
   schedule: DaySchedule[];
   diary?: TripDiary;
   createdAt?: string;
@@ -87,6 +88,12 @@ export interface TripsGroupedResponse {
   ongoing: Trip[];
   past: Trip[];
 }
+
+/**
+ * Alias tương thích cho code cũ dùng TripsResponse
+ * @deprecated Dùng TripsGroupedResponse thay thế
+ */
+export type TripsResponse = TripsGroupedResponse;
 
 /**
  * Payload tạo chuyến đi mới: POST /trips
@@ -118,6 +125,12 @@ export interface AddPlacePayload {
   placeId: string;
   note?: string;
 }
+
+/**
+ * Alias tương thích cho code cũ dùng AddPlaceToSchedulePayload
+ * @deprecated Dùng AddPlacePayload thay thế
+ */
+export type AddPlaceToSchedulePayload = AddPlacePayload;
 
 /**
  * Payload sắp xếp lại thứ tự điểm trong ngày: PUT /trips/:id/schedule/reorder

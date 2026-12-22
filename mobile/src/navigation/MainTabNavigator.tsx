@@ -1,5 +1,5 @@
-import React, { useRef, useEffect } from 'react';
-import { StyleSheet, Platform, Pressable, Animated, Easing, View } from 'react-native';
+import React, { useRef, useEffect, useCallback } from 'react';
+import { StyleSheet, Platform, Pressable, Animated, Easing } from 'react-native';
 import {
   createBottomTabNavigator,
   BottomTabBarButtonProps,
@@ -88,7 +88,9 @@ const AIChatLiquidButton: React.FC<BottomTabBarButtonProps> = (props) => {
 
   const isFocused = !!props.accessibilityState?.selected;
 
-  const triggerBounce = () => {
+  // useCallback: giữ nguyên hàm giữa các lần render để dùng được trong dependency của useEffect
+  // (jumpAnim / scaleAnim lấy từ useRef nên không đổi)
+  const triggerBounce = useCallback(() => {
     jumpAnim.setValue(0);
     scaleAnim.setValue(1);
     Animated.parallel([
@@ -120,18 +122,19 @@ const AIChatLiquidButton: React.FC<BottomTabBarButtonProps> = (props) => {
         }),
       ]),
     ]).start();
-  };
+  }, [jumpAnim, scaleAnim]);
 
   const handlePress = (e: any) => {
     triggerBounce();
     props.onPress?.(e);
   };
 
+  // Nảy khi chuyển sang tab AI Chat
   useEffect(() => {
     if (isFocused) {
       triggerBounce();
     }
-  }, [isFocused]);
+  }, [isFocused, triggerBounce]);
 
   return (
     <Pressable
@@ -209,6 +212,15 @@ const AIChatLiquidButton: React.FC<BottomTabBarButtonProps> = (props) => {
   );
 };
 
+// Hàm render nút tab đặt ngoài component (không tạo lại component nút mỗi lần render)
+const renderStandardTabButton = (props: BottomTabBarButtonProps) => (
+  <StandardTabBarButton {...props} />
+);
+
+const renderAIChatTabButton = (props: BottomTabBarButtonProps) => (
+  <AIChatLiquidButton {...props} />
+);
+
 export const MainTabNavigator: React.FC = () => {
   const insets = useSafeAreaInsets();
 
@@ -227,7 +239,7 @@ export const MainTabNavigator: React.FC = () => {
         animation: 'none',
         tabBarActiveTintColor: ACTIVE_COLOR,
         tabBarInactiveTintColor: INACTIVE_COLOR,
-        tabBarButton: (props) => <StandardTabBarButton {...props} />,
+        tabBarButton: renderStandardTabButton,
         tabBarStyle: [
           styles.tabBar,
           {
@@ -266,7 +278,7 @@ export const MainTabNavigator: React.FC = () => {
         options={{
           tabBarLabel: () => null,
           tabBarIcon: () => null,
-          tabBarButton: (props) => <AIChatLiquidButton {...props} />,
+          tabBarButton: renderAIChatTabButton,
         }}
       />
 
