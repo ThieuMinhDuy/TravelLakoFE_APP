@@ -1,5 +1,7 @@
+import { isOtp } from '@utils/authValidation';
+import { useOtpTimers } from '@hooks/useAuthTimers';
 import { AuthBrand } from '@components/common/AuthBrand';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -23,40 +25,27 @@ export interface VerifyOtpScreenProps {
   route: {
     params: {
       email: string;
+      sentAt?: number;
     };
   };
 }
 
 export const VerifyOtpScreen: React.FC<VerifyOtpScreenProps> = ({ route }) => {
   const email = route?.params?.email || '';
-  const [expiresAt, setExpiresAt] = useState(Date.now() + 300000);
-  const [remaining, setRemaining] = useState(300);
-  const [resendAt, setResendAt] = useState(Date.now() + 60000);
+  const otpTimers = useOtpTimers(route.params.sentAt);
+  const timer = otpTimers.cooldown;
+  const canResend = timer === 0;
   const navigation = useAuthNavigation();
   const insets = useSafeAreaInsets();
   const login = useAuthStore(state => state.login);
 
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [timer, setTimer] = useState(60);
-  const [canResend, setCanResend] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
   const inputRefs = useRef<any[]>([]);
-
-  useEffect(() => {
-    const tick = () => {
-      const seconds = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
-      setTimer(seconds);
-      setCanResend(seconds === 0);
-      setRemaining(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)));
-    };
-    tick();
-    const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [expiresAt, resendAt]);
 
   const handleOtpChange = (value: string, index: number) => {
     const newOtp = [...otp];
@@ -88,12 +77,13 @@ export const VerifyOtpScreen: React.FC<VerifyOtpScreenProps> = ({ route }) => {
 
   const handleVerify = async () => {
     if (isLoading || isResending) return;
-    if (!remaining) {
+    if (otpTimers.retryAfter) return;
+    if (otpTimers.expired) {
       setErrorMessage('Mã đã hết hạn. Vui lòng gửi lại mã.');
       return;
     }
     const fullOtp = otp.join('');
-    if (!/^\d{6}$/.test(fullOtp)) {
+    if (!isOtp(fullOtp)) {
       setErrorMessage('Vui lòng nhập đủ 6 chữ số của mã xác thực.');
       return;
     }
@@ -102,12 +92,9 @@ export const VerifyOtpScreen: React.FC<VerifyOtpScreenProps> = ({ route }) => {
       setIsLoading(true);
       setErrorMessage('');
       const res = await authService.verifyOtp({ email, otp: fullOtp });
-      if (res?.user && res?.token) {
-        await login(res.token, res.user);
-      } else {
-        navigation.navigate(SCREEN_NAMES.LOGIN);
-      }
+      await login(res.token, res.user);
     } catch (err: any) {
+      setSuccessMessage('');
       setErrorMessage(err.message || 'Mã xác thực không đúng hoặc đã hết hạn.');
     } finally {
       setIsLoading(false);
@@ -123,12 +110,10 @@ export const VerifyOtpScreen: React.FC<VerifyOtpScreenProps> = ({ route }) => {
       setSuccessMessage('');
       await authService.resendOtp(email);
       setSuccessMessage('Mã xác thực mới đã được gửi đến email của bạn.');
-      setExpiresAt(Date.now() + 300000);
-      setResendAt(Date.now() + 60000);
+      otpTimers.onSent();
       setOtp(['', '', '', '', '', '']);
-      setTimer(60);
-      setCanResend(false);
     } catch (err: any) {
+      otpTimers.onResendError(err);
       setErrorMessage(
         err.message || 'Không thể gửi lại mã xác thực. Vui lòng thử lại.',
       );
@@ -214,10 +199,7 @@ export const VerifyOtpScreen: React.FC<VerifyOtpScreenProps> = ({ route }) => {
             ))}
           </View>
 
-          <AppText style={styles.timerText}>
-            Mã hết hạn sau {Math.floor(remaining / 60)}:
-            {String(remaining % 60).padStart(2, '0')}
-          </AppText>
+          <AppText style={styles.timerText}>{otpTimers.label}</AppText>
           {/* Resend Section */}
           <View style={styles.resendRow}>
             {canResend ? (
@@ -242,13 +224,24 @@ export const VerifyOtpScreen: React.FC<VerifyOtpScreenProps> = ({ route }) => {
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={handleVerify}
-            disabled={isLoading || isResending}
-            style={[styles.verifyBtn, isLoading && styles.btnDisabled]}
+            disabled={
+              isLoading ||
+              isResending ||
+              otpTimers.expired ||
+              otpTimers.retryAfter > 0
+            }
+            style={[
+              styles.verifyBtn,
+              (isLoading || otpTimers.expired || otpTimers.retryAfter > 0) &&
+                styles.btnDisabled,
+            ]}
           >
             {isLoading ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
-              <AppText style={styles.verifyBtnText}>Xác thực</AppText>
+              <AppText style={styles.verifyBtnText}>
+                'Xác thực'
+              </AppText>
             )}
           </TouchableOpacity>
         </ScrollView>
