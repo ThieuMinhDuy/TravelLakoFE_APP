@@ -78,6 +78,14 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.mobile"
+    // Keep generated C++ object paths below Windows' 260-character limit.
+    if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+        externalNativeBuild {
+            cmake {
+                buildStagingDirectory file("${System.getProperty('java.io.tmpdir')}/tl-cxx/${rootDir.absolutePath.hashCode()}")
+            }
+        }
+    }
     defaultConfig {
         applicationId "com.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
