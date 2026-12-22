@@ -1,3 +1,4 @@
+import { useCountdown } from '@hooks/useAuthTimers';
 import { AuthBrand } from '@components/common/AuthBrand';
 import React, { useState } from 'react';
 import {
@@ -23,10 +24,12 @@ export const ForgotPasswordScreen: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
+  const wait = useCountdown();
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   const handleSend = async () => {
+    if (isLoading || wait.seconds) return;
     const trimmed = email.trim();
     if (!trimmed) {
       setEmailError('Vui lòng nhập email.');
@@ -41,8 +44,12 @@ export const ForgotPasswordScreen: React.FC = () => {
       setIsLoading(true);
       setErrorMessage('');
       await authService.forgotPassword(trimmed);
-      navigation.navigate(SCREEN_NAMES.RESET_PASSWORD, { email: trimmed });
+      navigation.navigate(SCREEN_NAMES.RESET_PASSWORD, {
+        email: trimmed,
+        sentAt: Date.now(),
+      });
     } catch (err: any) {
+      wait.retry(err);
       setErrorMessage(
         err.message || 'Không thể gửi mã đặt lại mật khẩu. Vui lòng thử lại.',
       );
@@ -117,13 +124,20 @@ export const ForgotPasswordScreen: React.FC = () => {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={handleSend}
-              disabled={isLoading}
-              style={[styles.submitBtn, isLoading && styles.btnDisabled]}
+              disabled={isLoading || wait.seconds > 0}
+              style={[
+                styles.submitBtn,
+                (isLoading || wait.seconds > 0) && styles.btnDisabled,
+              ]}
             >
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
-                <AppText style={styles.submitBtnText}>Gửi mã xác thực</AppText>
+                <AppText style={styles.submitBtnText}>
+                  {wait.seconds
+                    ? 'Thử lại sau ' + wait.seconds + ' giây'
+                    : 'Gửi mã xác thực'}
+                </AppText>
               )}
             </TouchableOpacity>
           </View>
