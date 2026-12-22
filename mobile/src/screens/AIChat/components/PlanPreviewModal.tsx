@@ -7,6 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
+  TextInput,
 } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import {
@@ -28,11 +29,12 @@ import type { AISuggestResponse, AISuggestPlace } from '@appTypes';
 import { tripService } from '@services/trip.service';
 
 interface PlanPreviewModalProps {
-  visible: boolean; 
-  onClose: () => void; 
-  isLoading: boolean; 
-  planData: AISuggestResponse | null; 
-  onTripCreated?: () => void; 
+  visible: boolean;
+  onClose: () => void;
+  isLoading: boolean;
+  planData: AISuggestResponse | null;
+  sourceText?: string;
+  onTripCreated?: () => void;
 }
 
 // Đổi Date sang chuỗi 'YYYY-MM-DD' theo giờ máy.
@@ -41,6 +43,85 @@ interface PlanPreviewModalProps {
 const toLocalDateString = (date: Date): string => {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+const formatDisplayDate = (date: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+};
+
+const buildValidDate = (day: number, month: number, year: number): Date | null => {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const d = new Date(year, month - 1, day);
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) {
+    return null;
+  }
+  return d;
+};
+
+// Tự động bắt ngày bắt đầu từ nội dung chat (VD: 26/12, 26/12/2026, ngày 26 tháng 12, 2026-12-26)
+const extractStartDate = (text?: string): Date | null => {
+  if (!text) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  // Dạng YYYY-MM-DD
+  const isoMatch = text.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+  if (isoMatch) {
+    const d = buildValidDate(Number(isoMatch[3]), Number(isoMatch[2]), Number(isoMatch[1]));
+    if (d) return d;
+  }
+
+  // Dạng DD/MM/YYYY hoặc DD-MM-YYYY
+  const dmyFullMatch = text.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/);
+  if (dmyFullMatch) {
+    const d = buildValidDate(
+      Number(dmyFullMatch[1]),
+      Number(dmyFullMatch[2]),
+      Number(dmyFullMatch[3]),
+    );
+    if (d) return d;
+  }
+
+  // Dạng "ngày 26 tháng 12 (năm 2026)"
+  const vnMatch = text.match(/ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})(?:\s+năm\s+(\d{4}))?/i);
+  if (vnMatch) {
+    const day = Number(vnMatch[1]);
+    const month = Number(vnMatch[2]);
+    const year = vnMatch[3] ? Number(vnMatch[3]) : now.getFullYear();
+    const d = buildValidDate(day, month, year);
+    if (d) {
+      if (!vnMatch[3] && d < today) {
+        return buildValidDate(day, month, year + 1);
+      }
+      return d;
+    }
+  }
+
+  // Dạng ngắn DD/MM hoặc DD-MM (không có năm)
+  const dmyShortMatch = text.match(/\b(\d{1,2})[/-](\d{1,2})\b/);
+  if (dmyShortMatch) {
+    const day = Number(dmyShortMatch[1]);
+    const month = Number(dmyShortMatch[2]);
+    const year = now.getFullYear();
+    const d = buildValidDate(day, month, year);
+    if (d) {
+      if (d < today) {
+        return buildValidDate(day, month, year + 1);
+      }
+      return d;
+    }
+  }
+
+  return null;
+};
+
+// Parse chuỗi người dùng nhập DD/MM/YYYY
+const parseDisplayDate = (input: string): Date | null => {
+  const trimmed = input.trim();
+  const match = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (!match) return null;
+  return buildValidDate(Number(match[1]), Number(match[2]), Number(match[3]));
 };
 
 // Chọn icon theo loại địa điểm (khách sạn, nhà hàng, cafe, điểm tham quan)
@@ -80,14 +161,24 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
   onClose,
   isLoading,
   planData,
+  sourceText,
   onTripCreated,
 }) => {
   // Đang gọi API tạo chuyến đi (hiện loading trên nút xác nhận)
   const [isCreatingTrip, setIsCreatingTrip] = useState(false);
+  // Ngày bắt đầu (DD/MM/YYYY) - tự bắt từ đoạn chat hoặc để trống để hỏi lại người dùng
+  const [startDateInput, setStartDateInput] = useState('');
   // Tra cứu tên địa điểm thực tế theo cityId (do POST /ai/suggest chỉ trả placeId)
   const [placeInfoMap, setPlaceInfoMap] = useState<
     Record<string, { name: string; address?: string }>
   >({});
+
+  // Tự động điền ngày bắt đầu nếu tìm thấy trong nội dung chat
+  useEffect(() => {
+    if (!visible) return;
+    const detected = extractStartDate(sourceText);
+    setStartDateInput(detected ? formatDisplayDate(detected) : '');
+  }, [visible, sourceText]);
 
   useEffect(() => {
     const cityId = planData?.city?._id;
@@ -139,11 +230,20 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
       return;
     }
 
+    // Không mặc định là hôm nay: bắt buộc phải có ngày bắt đầu hợp lệ
+    const startDate = parseDisplayDate(startDateInput);
+    if (!startDate) {
+      Alert.alert(
+        'Chưa có ngày bắt đầu',
+        'Vui lòng nhập ngày bắt đầu chuyến đi theo định dạng DD/MM/YYYY (ví dụ: 26/12/2026).',
+      );
+      return;
+    }
+
     try {
       setIsCreatingTrip(true);
 
-      // Ngày bắt đầu là hôm nay, ngày kết thúc tính theo số ngày của lịch trình
-      const startDate = new Date();
+      // Ngày kết thúc tính theo số ngày của lịch trình
       const totalDays = Math.max(planData.schedule?.length || 1, 1);
       const endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + totalDays - 1);
@@ -272,6 +372,26 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
                     </AppText>
                   </View>
                 </View>
+
+                {/* Ô ngày bắt đầu: tự điền nếu bắt được từ chat, nếu trống sẽ nhắc nhập */}
+                <View style={styles.startDateBox}>
+                  <AppText variant="captionMedium" color="main" style={styles.startDateLabel}>
+                    Ngày bắt đầu (DD/MM/YYYY) *
+                  </AppText>
+                  <TextInput
+                    value={startDateInput}
+                    onChangeText={setStartDateInput}
+                    placeholder="VD: 26/12/2026"
+                    placeholderTextColor={colors.text.muted}
+                    keyboardType="numbers-and-punctuation"
+                    style={styles.startDateInput}
+                  />
+                  {!startDateInput.trim() && (
+                    <AppText variant="tiny" style={styles.startDateHint}>
+                      Chưa nhận diện được ngày đi từ đoạn chat. Bạn vui lòng nhập ngày bắt đầu trước khi lưu nhé.
+                    </AppText>
+                  )}
+                </View>
               </AppCard>
 
               {/* Danh sách lịch trình theo từng ngày */}
@@ -387,8 +507,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.app,
     borderTopLeftRadius: radius.round,
     borderTopRightRadius: radius.round,
-    maxHeight: '88%',
-    minHeight: '40%',
+    height: '75%',
     ...shadows.lg,
   },
   sheetHeader: {
@@ -527,6 +646,30 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
+  },
+  startDateBox: {
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.subtle,
+  },
+  startDateLabel: {
+    marginBottom: 4,
+    fontWeight: '600',
+  },
+  startDateInput: {
+    borderWidth: 1,
+    borderColor: colors.border.subtle,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 2,
+    fontSize: 14,
+    color: colors.text.main,
+    backgroundColor: colors.background.app,
+  },
+  startDateHint: {
+    marginTop: 4,
+    color: '#D97706',
   },
 });
 

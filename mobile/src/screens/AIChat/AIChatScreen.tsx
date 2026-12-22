@@ -48,6 +48,7 @@ export const AIChatScreen: React.FC = () => {
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [previewPlanData, setPreviewPlanData] = useState<AISuggestResponse | null>(null);
+  const [previewSourceText, setPreviewSourceText] = useState<string>('');
   const [savingMessageId, setSavingMessageId] = useState<string | null>(null);
   const [savedMessageIds, setSavedMessageIds] = useState<string[]>([]);
 
@@ -200,6 +201,17 @@ export const AIChatScreen: React.FC = () => {
   const handleSaveItinerary = async (message: AIChatMessageUI) => {
     if (savingMessageId || savedMessageIds.includes(message.id)) return;
 
+    // Lấy kèm tin nhắn user ngay trước đó để bắt được ngày bắt đầu nếu user có nói
+    const msgIndex = localMessages.findIndex((m) => m.id === message.id);
+    const prevUserMsg =
+      msgIndex > 0
+        ? localMessages
+            .slice(0, msgIndex)
+            .reverse()
+            .find((m) => m.role === 'user')
+        : undefined;
+    setPreviewSourceText(`${prevUserMsg?.text ?? ''}\n${message.text}`);
+
     setSavingMessageId(message.id);
     setIsPreviewVisible(true);
     setIsPreviewLoading(true);
@@ -329,6 +341,7 @@ export const AIChatScreen: React.FC = () => {
         visible={isPreviewVisible}
         onClose={handleClosePreview}
         planData={previewPlanData}
+        sourceText={previewSourceText}
         isLoading={isPreviewLoading}
         onTripCreated={handleTripCreated}
       />
