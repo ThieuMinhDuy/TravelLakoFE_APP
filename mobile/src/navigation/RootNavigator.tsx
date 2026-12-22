@@ -15,6 +15,7 @@ import { PlacesScreen } from '@screens/Places/PlacesScreen';
 import { CitiesScreen } from '@screens/Cities/CitiesScreen';
 import { CityDetailScreen } from '@screens/Cities/CityDetailScreen';
 import { TravelArticleScreen } from '@screens/TravelTips/TravelArticleScreen';
+import { TripDetailScreen } from '@screens/Schedule/TripDetail/TripDetailScreen';
 import { useAuthStore } from '@store/useAuthStore';
 import { colors } from '@theme';
 
@@ -90,6 +91,10 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen
             name={SCREEN_NAMES.TRAVEL_ARTICLE as 'TravelArticleScreen'}
             component={TravelArticleScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.TRIP_DETAIL as 'TripDetailScreen'}
+            component={TripDetailScreen}
           />
         </>
       ) : (

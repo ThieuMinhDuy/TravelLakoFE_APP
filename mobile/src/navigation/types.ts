@@ -68,6 +68,7 @@ export type RootStackParamList = {
   TravelArticleScreen: {
     articleId: string;
   };
+  TripDetailScreen: { tripId: string };
 };
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =

@@ -8,3 +8,5 @@ export * from './trip.service';
 export * from './diary.service';
 export * from './upload.service';
 
+export * from './ai.service';
+export * from './trip.service';
