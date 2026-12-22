@@ -27,7 +27,14 @@ export const setupInterceptors = (axiosInstance: AxiosInstance): void => {
   // 2. Response Interceptor: Standardize error format and handle 401 Unauthorized
   axiosInstance.interceptors.response.use(
     (response) => response,
-    async (error: AxiosError<{ message?: string; errors?: Record<string, string[]> }>) => {
+    async (
+      error: AxiosError<{
+        message?: string;
+        code?: string;
+        retryAfter?: number;
+        errors?: Record<string, string[]>;
+      }>,
+    ) => {
       const status = error.response?.status;
 
       // Handle 401: Token expired or invalid -> Log out automatically
@@ -43,6 +50,8 @@ export const setupInterceptors = (axiosInstance: AxiosInstance): void => {
           error.message ||
           'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
         statusCode: status,
+        code: error.response?.data?.code,
+        retryAfter: error.response?.data?.retryAfter,
         errors: error.response?.data?.errors,
       };
 

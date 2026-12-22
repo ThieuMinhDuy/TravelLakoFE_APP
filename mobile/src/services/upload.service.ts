@@ -38,8 +38,10 @@ export const uploadService = {
     const error = validateImage(image);
     if (error) throw new Error(error);
 
-    const type = image.type || 'image/jpeg';
-    const extension = type.split('/')[1] === 'png' ? 'png' : type.split('/')[1] === 'webp' ? 'webp' : 'jpg';
+    const rawType = (image.type || 'image/jpeg').toLowerCase();
+    // BE chỉ chấp nhận image/jpeg, image/png, image/webp (không nhận image/jpg)
+    const type = rawType === 'image/jpg' ? 'image/jpeg' : rawType;
+    const extension = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
     const formData = new FormData();
     formData.append('image', {
       uri: image.uri,
