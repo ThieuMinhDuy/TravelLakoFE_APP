@@ -152,7 +152,7 @@ export const ProfileScreen: React.FC = () => {
               onPress={settings}
             />
           </View>
-          <AppText style={account.heading}>Sở thích & Ngân sách</AppText>
+          <AppText style={account.heading}>Du lịch</AppText>
           <View style={account.card}>
             <AccountRow
               first
