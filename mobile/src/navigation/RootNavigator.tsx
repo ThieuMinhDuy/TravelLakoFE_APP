@@ -7,6 +7,16 @@ import { AuthNavigator } from './AuthNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
 import { EditProfileScreen } from '@screens/Profile/EditProfileScreen';
 import { SettingsScreen } from '@screens/Profile/SettingsScreen';
+import { FilterScreen } from '@screens/Home/FilterScreen';
+import { PlaceDetailScreen } from '@screens/Place/PlaceDetailScreen';
+import { TripDiaryScreen } from '@screens/Diary/TripDiaryScreen';
+import { FavoritesScreen } from '@screens/Favorites/FavoritesScreen';
+import { MyReviewsScreen } from '@screens/Reviews/MyReviewsScreen';
+import { PlacesScreen } from '@screens/Places/PlacesScreen';
+import { CitiesScreen } from '@screens/Cities/CitiesScreen';
+import { CityDetailScreen } from '@screens/Cities/CityDetailScreen';
+import { TravelArticleScreen } from '@screens/TravelTips/TravelArticleScreen';
+import { TripDetailScreen } from '@screens/Schedule/TripDetail/TripDetailScreen';
 import { useAuthStore } from '@store/useAuthStore';
 import { colors } from '@theme';
 import { AppButton, AppText } from '@components/common';
@@ -58,6 +68,47 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen
             name={SCREEN_NAMES.SETTINGS as 'SettingsScreen'}
             component={SettingsScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.FILTER as 'FilterScreen'}
+            component={FilterScreen}
+            options={{ animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.PLACE_DETAIL as 'PlaceDetailScreen'}
+            component={PlaceDetailScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.TRIP_DIARY as 'TripDiaryScreen'}
+            component={TripDiaryScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.FAVORITES as 'FavoritesScreen'}
+            component={FavoritesScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.MY_REVIEWS as 'MyReviewsScreen'}
+            component={MyReviewsScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.PLACES as 'PlacesScreen'}
+            component={PlacesScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.CITIES as 'CitiesScreen'}
+            component={CitiesScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.CITY_DETAIL as 'CityDetailScreen'}
+            component={CityDetailScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.TRAVEL_ARTICLE as 'TravelArticleScreen'}
+            component={TravelArticleScreen}
+          />
+          <Stack.Screen
+            name={SCREEN_NAMES.TRIP_DETAIL as 'TripDetailScreen'}
+            component={TripDetailScreen}
           />
         </>
       ) : (

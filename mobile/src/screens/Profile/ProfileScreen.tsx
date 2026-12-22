@@ -182,6 +182,29 @@ export const ProfileScreen: React.FC = () => {
 
             <TouchableOpacity
               activeOpacity={0.7}
+              onPress={() => navigation.navigate(SCREEN_NAMES.MY_REVIEWS)}
+              style={styles.rowItem}
+            >
+              <View style={styles.rowLeft}>
+                <AppText style={styles.rowIcon}>⭐</AppText>
+                <View>
+                  <AppText variant="bodyMedium" color="main">
+                    Đánh giá của tôi
+                  </AppText>
+                  <AppText variant="caption" color="sub">
+                    Xem và quản lý các đánh giá đã viết
+                  </AppText>
+                </View>
+              </View>
+              <AppText variant="h3" color="muted">
+                ›
+              </AppText>
+            </TouchableOpacity>
+
+            <View style={styles.divider} />
+
+            <TouchableOpacity
+              activeOpacity={0.7}
               onPress={() => navigation.navigate(SCREEN_NAMES.SETTINGS)}
               style={styles.rowItem}
             >

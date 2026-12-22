@@ -27,6 +27,32 @@ export const SCREEN_NAMES = {
   PROFILE: 'ProfileScreen',
   EDIT_PROFILE: 'EditProfileScreen',
   SETTINGS: 'SettingsScreen',
+
+  // Home / Discovery Flow
+  FILTER: 'FilterScreen',
+  PLACE_DETAIL: 'PlaceDetailScreen',
+
+  // Diary Flow
+  TRIP_DIARY: 'TripDiaryScreen',
+
+  // Favorites
+  FAVORITES: 'FavoritesScreen',
+
+  // Reviews
+  MY_REVIEWS: 'MyReviewsScreen',
+
+  // Places
+  PLACES: 'PlacesScreen',
+
+  // Cities
+  CITIES: 'CitiesScreen',
+  CITY_DETAIL: 'CityDetailScreen',
+
+  // Cẩm nang du lịch
+  TRAVEL_ARTICLE: 'TravelArticleScreen',
+
+  // Schedule Flow
+  TRIP_DETAIL: 'TripDetailScreen',
 } as const;
 
 export type ScreenNameValue = typeof SCREEN_NAMES[keyof typeof SCREEN_NAMES];

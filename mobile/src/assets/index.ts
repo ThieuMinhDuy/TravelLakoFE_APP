@@ -13,7 +13,8 @@ export const IMAGES = {
   scenic1: require('./images/scenic_1.jpg'),
   scenic2: require('./images/scenic_2.jpg'),
   scenic3: require('./images/scenic_3.jpg'),
+  categoryBeach: require('./images/categories/beach_3d.png'),
+  categoryMountain: require('./images/categories/mountain_3d.png'),
 } as const;
 
 export type ImageToken = keyof typeof IMAGES;
-

@@ -33,6 +33,8 @@ export const setupInterceptors = (axiosInstance: AxiosInstance): void => {
     async (
       error: AxiosError<{
         message?: string;
+        code?: string;
+        retryAfter?: number;
         errors?: Record<string, string[]>;
       }>,
     ) => {
@@ -57,6 +59,8 @@ export const setupInterceptors = (axiosInstance: AxiosInstance): void => {
       const formattedError: ApiError = {
         message: apiErrorMessage(error),
         statusCode: status,
+        code: error.response?.data?.code,
+        retryAfter: error.response?.data?.retryAfter,
         errors: error.response?.data?.errors,
       };
 

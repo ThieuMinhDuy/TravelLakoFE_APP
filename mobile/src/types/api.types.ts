@@ -19,6 +19,10 @@ export interface PaginationMeta {
 export interface ApiError {
   message: string;
   statusCode?: number;
+  /** Mã lỗi cố định từ BE, vd: VALIDATION_ERROR, REVIEW_EXISTS, RATE_LIMITED */
+  code?: string;
+  /** Số giây cần đợi khi bị giới hạn tốc độ (429) */
+  retryAfter?: number;
   errors?: Record<string, string[]>;
 }
 
