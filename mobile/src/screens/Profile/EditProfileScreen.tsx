@@ -137,7 +137,7 @@ export const EditProfileScreen: React.FC = () => {
       </View>
 
       {/* Form Inputs */}
-      <View style={styles.formSection}>
+      <View style={[account.card, styles.formSection]}>
         <AppTextInput
           appearance="account"
           label="Họ và tên"
