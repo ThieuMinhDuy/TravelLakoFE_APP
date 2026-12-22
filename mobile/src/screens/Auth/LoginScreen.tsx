@@ -1,3 +1,4 @@
+import { useCountdown } from '@hooks/useAuthTimers';
 import { AuthBrand } from '@components/common/AuthBrand';
 import React, { useState, useEffect } from 'react';
 import {
@@ -30,6 +31,7 @@ export const LoginScreen: React.FC = () => {
   const [rememberMe, setRememberMe] = useState(true);
 
   // Status states
+  const wait = useCountdown();
   const [isLoading, setIsLoading] = useState(false);
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
@@ -79,6 +81,7 @@ export const LoginScreen: React.FC = () => {
   };
 
   const handleLogin = async () => {
+    if (isLoading || wait.seconds) return;
     if (!validateForm()) return;
 
     try {
@@ -104,7 +107,11 @@ export const LoginScreen: React.FC = () => {
         throw new Error('Không nhận được thông tin đăng nhập từ máy chủ.');
       }
     } catch (err: any) {
-      console.warn('[LoginScreen] Error:', err);
+      if (err.code === 'ACCOUNT_UNVERIFIED') {
+        navigation.navigate(SCREEN_NAMES.VERIFY_OTP, { email: email.trim() });
+        return;
+      }
+      wait.retry(err);
       setErrorMessage(
         err.message ||
           'Đăng nhập thất bại. Vui lòng kiểm tra email và mật khẩu.',
@@ -236,13 +243,20 @@ export const LoginScreen: React.FC = () => {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={handleLogin}
-              disabled={isLoading}
-              style={[styles.loginBtn, isLoading && styles.btnDisabled]}
+              disabled={isLoading || wait.seconds > 0}
+              style={[
+                styles.loginBtn,
+                (isLoading || wait.seconds > 0) && styles.btnDisabled,
+              ]}
             >
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
-                <AppText style={styles.loginBtnText}>Đăng nhập</AppText>
+                <AppText style={styles.loginBtnText}>
+                  {wait.seconds
+                    ? 'Thử lại sau ' + wait.seconds + ' giây'
+                    : 'Đăng nhập'}
+                </AppText>
               )}
             </TouchableOpacity>
           </View>
