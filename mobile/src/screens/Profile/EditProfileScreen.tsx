@@ -1,15 +1,13 @@
+import { AccountPage, account } from './AccountUI';
 import React, { useState } from 'react';
 import {
   View,
   Image,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
-  StatusBar,
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppTextInput } from '@components/common';
 import { colors, spacing, radius } from '@theme';
 import { useAuthStore } from '@store/useAuthStore';
@@ -20,7 +18,6 @@ import type { User } from '@appTypes';
 import { useAppNavigation } from '@hooks/useAppNavigation';
 
 export const EditProfileScreen: React.FC = () => {
-  const insets = useSafeAreaInsets();
   const navigation = useAppNavigation();
   const user = useAuthStore(state => state.user);
   const updateUser = useAuthStore(state => state.updateUser);
@@ -120,189 +117,154 @@ export const EditProfileScreen: React.FC = () => {
   };
 
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          paddingTop: Math.max(insets.top, 12),
-          paddingBottom: Math.max(insets.bottom, 16),
-        },
-      ]}
-    >
-      <StatusBar barStyle="dark-content" />
-
-      {/* Top Header Bar */}
-      <View style={styles.headerBar}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        >
-          <AppText style={styles.backArrow}>‹</AppText>
+    <AccountPage title="Chỉnh sửa hồ sơ">
+      <View style={styles.avatarSection}>
+        {avatar ? (
+          <Image source={{ uri: avatar }} style={styles.avatarCircle} />
+        ) : (
+          <View style={styles.avatarCircle}>
+            <AppText variant="h1" color="primary">
+              {name ? name[0].toUpperCase() : 'U'}
+            </AppText>
+          </View>
+        )}
+        <TouchableOpacity onPress={pickAvatar} disabled={isSubmitting}>
+          <AppText color="primary">Chọn ảnh đại diện</AppText>
         </TouchableOpacity>
-        <AppText variant="h2" color="main" style={styles.headerTitle}>
-          Chỉnh sửa hồ sơ
+        <AppText variant="caption" color="sub" style={styles.avatarHint}>
+          JPG, PNG hoặc WebP · Tối đa 5 MB
         </AppText>
-        <View style={styles.headerRightSpacer} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Avatar Preview */}
-        <View style={styles.avatarSection}>
-          {avatar ? (
-            <Image source={{ uri: avatar }} style={styles.avatarCircle} />
-          ) : (
-            <View style={styles.avatarCircle}>
-              <AppText variant="h1" color="primary">
-                {name ? name[0].toUpperCase() : 'U'}
-              </AppText>
-            </View>
-          )}
-          <TouchableOpacity onPress={pickAvatar} disabled={isSubmitting}>
-            <AppText color="primary">Chọn ảnh đại diện</AppText>
-          </TouchableOpacity>
-          <AppText variant="caption" color="sub" style={styles.avatarHint}>
-            JPG, PNG hoặc WebP · Tối đa 5 MB
-          </AppText>
-        </View>
+      {/* Form Inputs */}
+      <View style={styles.formSection}>
+        <AppTextInput
+          label="Họ và tên"
+          placeholder="Nhập họ và tên đầy đủ"
+          value={name}
+          onChangeText={setName}
+          autoCapitalize="words"
+        />
 
-        {/* Form Inputs */}
-        <View style={styles.formSection}>
-          <AppTextInput
-            label="Họ và tên"
-            placeholder="Nhập họ và tên đầy đủ"
-            value={name}
-            onChangeText={setName}
-            autoCapitalize="words"
-          />
+        <AppTextInput
+          label="Địa chỉ email"
+          placeholder="Email tài khoản"
+          value={user?.email || ''}
+          editable={false}
+          helperText="Email là định danh tài khoản và không thể thay đổi."
+        />
 
-          <AppTextInput
-            label="Địa chỉ email"
-            placeholder="Email tài khoản"
-            value={user?.email || ''}
-            editable={false}
-            helperText="Email là định danh tài khoản và không thể thay đổi."
-          />
+        <AppTextInput
+          label="Số điện thoại"
+          placeholder="Nhập số điện thoại"
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+        />
 
-          <AppTextInput
-            label="Số điện thoại"
-            placeholder="Nhập số điện thoại"
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-          />
+        <AppTextInput
+          label="Ngày sinh (năm-tháng-ngày)"
+          placeholder="Ví dụ: 2000-01-01"
+          value={dateOfBirth}
+          onChangeText={setDateOfBirth}
+        />
 
-          <AppTextInput
-            label="Ngày sinh (năm-tháng-ngày)"
-            placeholder="Ví dụ: 2000-01-01"
-            value={dateOfBirth}
-            onChangeText={setDateOfBirth}
-          />
-
-          <AppText variant="bodyMedium">Sở thích du lịch</AppText>
-          <View style={styles.preferenceChips}>
-            {['Biển', 'Núi', 'Văn hóa', 'Ẩm thực', 'Cafe', 'Khám phá'].map(
-              item => (
-                <TouchableOpacity
-                  key={item}
-                  onPress={() =>
-                    setPreferences(prev =>
-                      prev.includes(item)
-                        ? prev.filter(x => x !== item)
-                        : [...prev, item],
-                    )
-                  }
-                  style={[
-                    styles.genderChip,
-                    preferences.includes(item) && styles.genderChipActive,
-                  ]}
-                >
-                  <AppText
-                    color={preferences.includes(item) ? 'primary' : 'sub'}
-                  >
-                    {item}
-                  </AppText>
-                </TouchableOpacity>
-              ),
-            )}
-          </View>
-          <AppText variant="bodyMedium">Ngân sách mong muốn</AppText>
-          <View style={styles.preferenceChips}>
-            {(['Tiết kiệm', 'Trung bình', 'Cao cấp'] as const).map(item => (
+        <AppText variant="bodyMedium">Sở thích du lịch</AppText>
+        <View style={styles.preferenceChips}>
+          {['Biển', 'Núi', 'Văn hóa', 'Ẩm thực', 'Cafe', 'Khám phá'].map(
+            item => (
               <TouchableOpacity
                 key={item}
-                onPress={() => setBudget(item)}
+                onPress={() =>
+                  setPreferences(prev =>
+                    prev.includes(item)
+                      ? prev.filter(x => x !== item)
+                      : [...prev, item],
+                  )
+                }
                 style={[
                   styles.genderChip,
-                  budget === item && styles.genderChipActive,
+                  preferences.includes(item) && styles.genderChipActive,
                 ]}
               >
-                <AppText color={budget === item ? 'primary' : 'sub'}>
+                <AppText color={preferences.includes(item) ? 'primary' : 'sub'}>
                   {item}
                 </AppText>
               </TouchableOpacity>
-            ))}
-          </View>
-          {/* Gender Selector Chips */}
-          <View style={styles.genderContainer}>
-            <AppText
-              variant="captionMedium"
-              color="sub"
-              style={styles.genderLabel}
+            ),
+          )}
+        </View>
+        <AppText variant="bodyMedium">Ngân sách mong muốn</AppText>
+        <View style={styles.preferenceChips}>
+          {(['Tiết kiệm', 'Trung bình', 'Cao cấp'] as const).map(item => (
+            <TouchableOpacity
+              key={item}
+              onPress={() => setBudget(item)}
+              style={[
+                styles.genderChip,
+                budget === item && styles.genderChipActive,
+              ]}
             >
-              Giới tính
-            </AppText>
-            <View style={styles.genderChipsRow}>
-              {(['Nam', 'Nữ', 'Khác'] as const).map(g => {
-                const isSelected = gender === g;
-                return (
-                  <TouchableOpacity
-                    key={g}
-                    activeOpacity={0.8}
-                    onPress={() => setGender(g)}
+              <AppText color={budget === item ? 'primary' : 'sub'}>
+                {item}
+              </AppText>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {/* Gender Selector Chips */}
+        <View style={styles.genderContainer}>
+          <AppText
+            variant="captionMedium"
+            color="sub"
+            style={styles.genderLabel}
+          >
+            Giới tính
+          </AppText>
+          <View style={styles.genderChipsRow}>
+            {(['Nam', 'Nữ', 'Khác'] as const).map(g => {
+              const isSelected = gender === g;
+              return (
+                <TouchableOpacity
+                  key={g}
+                  activeOpacity={0.8}
+                  onPress={() => setGender(g)}
+                  style={[
+                    styles.genderChip,
+                    isSelected && styles.genderChipActive,
+                  ]}
+                >
+                  <AppText
+                    variant="bodyMedium"
                     style={[
-                      styles.genderChip,
-                      isSelected && styles.genderChipActive,
+                      styles.genderChipText,
+                      isSelected && styles.genderChipTextActive,
                     ]}
                   >
-                    <AppText
-                      variant="bodyMedium"
-                      style={[
-                        styles.genderChipText,
-                        isSelected && styles.genderChipTextActive,
-                      ]}
-                    >
-                      {g}
-                    </AppText>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                    {g}
+                  </AppText>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
+      </View>
 
-        {/* Save Button */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={handleSave}
-          disabled={isSubmitting}
-          style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
-        >
-          {isSubmitting ? (
-            <ActivityIndicator color={colors.text.inverse} size="small" />
-          ) : (
-            <AppText variant="button" style={styles.saveButtonText}>
-              Lưu thay đổi
-            </AppText>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
-    </View>
+      {/* Save Button */}
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={handleSave}
+        disabled={isSubmitting}
+        style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
+      >
+        {isSubmitting ? (
+          <ActivityIndicator color={colors.text.inverse} size="small" />
+        ) : (
+          <AppText variant="button" style={styles.saveButtonText}>
+            Lưu thay đổi
+          </AppText>
+        )}
+      </TouchableOpacity>
+    </AccountPage>
   );
 };
 
@@ -313,46 +275,9 @@ const styles = StyleSheet.create({
     gap: 8,
     marginVertical: 12,
   },
-  root: {
-    flex: 1,
-    backgroundColor: colors.background.surface,
-  },
-  headerBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backArrow: {
-    fontSize: 28,
-    lineHeight: 30,
-    color: colors.text.main,
-    marginTop: -2,
-    marginLeft: -2,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  headerRightSpacer: {
-    width: 44,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xxl,
-  },
   avatarSection: {
     alignItems: 'center',
-    marginVertical: spacing.lg,
+    marginVertical: spacing.xs,
   },
   avatarCircle: {
     width: 84,
@@ -369,8 +294,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xxs,
   },
   formSection: {
-    gap: spacing.md,
-    marginBottom: spacing.xl,
+    paddingVertical: 18,
   },
   genderContainer: {
     marginTop: spacing.xs,
@@ -378,12 +302,11 @@ const styles = StyleSheet.create({
   genderLabel: {
     marginBottom: spacing.xs,
   },
-  genderChipsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
+  genderChipsRow: { flexWrap: 'wrap', flexDirection: 'row', gap: spacing.sm },
   genderChip: {
-    flex: 1,
+    flexGrow: 1,
+    paddingHorizontal: 14,
+    minWidth: 80,
     paddingVertical: 12,
     borderRadius: radius.full,
     borderWidth: 1.2,
@@ -405,7 +328,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   saveButton: {
-    height: 52,
+    minHeight: 52,
     borderRadius: radius.full,
     backgroundColor: colors.primary.main,
     alignItems: 'center',
