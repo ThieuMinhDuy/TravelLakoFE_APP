@@ -1,3 +1,5 @@
+import { isStrongPassword } from '@utils/authValidation';
+import { useCountdown } from '@hooks/useAuthTimers';
 import { AuthBrand } from '@components/common/AuthBrand';
 import React, { useState } from 'react';
 import {
@@ -26,6 +28,7 @@ export const RegisterScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const wait = useCountdown();
   const [isLoading, setIsLoading] = useState(false);
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -41,8 +44,8 @@ export const RegisterScreen: React.FC = () => {
     setConfirmPasswordError('');
     setErrorMessage('');
 
-    if (!name.trim()) {
-      setNameError('Vui lòng nhập họ và tên.');
+    if (name.trim().length < 2 || name.trim().length > 50) {
+      setNameError('Họ tên phải từ 2 đến 50 ký tự.');
       isValid = false;
     }
 
@@ -61,7 +64,7 @@ export const RegisterScreen: React.FC = () => {
     } else if (password.length < 6) {
       setPasswordError('Mật khẩu phải có ít nhất 6 ký tự.');
       isValid = false;
-    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
+    } else if (!isStrongPassword(password)) {
       setPasswordError('Mật khẩu phải có chữ hoa, chữ thường và số.');
       isValid = false;
     }
@@ -75,6 +78,7 @@ export const RegisterScreen: React.FC = () => {
   };
 
   const handleRegister = async () => {
+    if (isLoading || wait.seconds) return;
     if (!validate()) return;
 
     try {
@@ -88,9 +92,12 @@ export const RegisterScreen: React.FC = () => {
       });
 
       // Navigate to OTP verification screen
-      navigation.navigate(SCREEN_NAMES.VERIFY_OTP, { email: email.trim() });
+      navigation.navigate(SCREEN_NAMES.VERIFY_OTP, {
+        email: email.trim(),
+        sentAt: Date.now(),
+      });
     } catch (err: any) {
-      console.warn('[RegisterScreen] Error:', err);
+      wait.retry(err);
       setErrorMessage(err.message || 'Đăng ký thất bại. Vui lòng thử lại.');
     } finally {
       setIsLoading(false);
@@ -208,13 +215,20 @@ export const RegisterScreen: React.FC = () => {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={handleRegister}
-              disabled={isLoading}
-              style={[styles.registerBtn, isLoading && styles.btnDisabled]}
+              disabled={isLoading || wait.seconds > 0}
+              style={[
+                styles.registerBtn,
+                (isLoading || wait.seconds > 0) && styles.btnDisabled,
+              ]}
             >
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
-                <AppText style={styles.registerBtnText}>Đăng ký</AppText>
+                <AppText style={styles.registerBtnText}>
+                  {wait.seconds
+                    ? 'Thử lại sau ' + wait.seconds + ' giây'
+                    : 'Đăng ký'}
+                </AppText>
               )}
             </TouchableOpacity>
           </View>
