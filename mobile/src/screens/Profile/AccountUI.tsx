@@ -72,6 +72,84 @@ export function Identity() {
   );
 }
 
+export function AccountRow({
+  icon,
+  title,
+  detail,
+  onPress,
+  tint = colors.primary.main,
+  first = false,
+}: {
+  icon: IconDefinition;
+  title: string;
+  detail?: string;
+  onPress?: () => void;
+  tint?: string;
+  first?: boolean;
+}) {
+  const body = (
+    <>
+      <View style={[s.tile, { backgroundColor: tint + '14' }]}>
+        <FontAwesomeIcon icon={icon} color={tint} size={17} />
+      </View>
+      <View style={[s.rowBody, !first && s.line]}>
+        <View style={s.copy}>
+          <AppText variant="bodyMedium">{title}</AppText>
+          {detail ? (
+            <AppText variant="caption" color="sub">
+              {detail}
+            </AppText>
+          ) : null}
+        </View>
+        {onPress ? (
+          <AppIcon name="chevronRight" color={colors.text.muted} size={13} />
+        ) : null}
+      </View>
+    </>
+  );
+  return onPress ? (
+    <TouchableOpacity
+      accessibilityRole="button"
+      style={s.row}
+      onPress={onPress}
+    >
+      {body}
+    </TouchableOpacity>
+  ) : (
+    <View style={s.row}>{body}</View>
+  );
+}
+
+export function Logout() {
+  const logout = useAuthStore(state => state.logout);
+  async function signOut() {
+    try {
+      await logout();
+    } catch {
+      Alert.alert(
+        'Đăng xuất',
+        'Không thể xóa phiên trên thiết bị. Vui lòng thử lại.',
+      );
+    }
+  }
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      onPress={signOut}
+      style={s.logout}
+    >
+      <FontAwesomeIcon
+        icon={faArrowRightFromBracket}
+        color={colors.status.error}
+        size={16}
+      />
+      <AppText color="danger" variant="bodyMedium">
+        Đăng xuất
+      </AppText>
+    </TouchableOpacity>
+  );
+}
+
 export const account = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F5F7FB' },
   content: { padding: 18, gap: 14 },
