@@ -8,8 +8,8 @@ interface FormattedAIMessageProps {
 }
 
 /**
- * Format markdown text into React Native Native Text components
- * Handles headings (###), bullets (*, -), numbers (1.), bold (**text**)
+ * Format AI response text into React Native Text components.
+ * Hỗ trợ cả Markdown (###, -, *, **bold**, 1.) lẫn plain text đã sanitize từ BE (• ..., Ngày X: ...).
  */
 export const FormattedAIMessage: React.FC<FormattedAIMessageProps> = ({ text }) => {
   const lines = text.split('\n');
@@ -64,8 +64,17 @@ export const FormattedAIMessage: React.FC<FormattedAIMessageProps> = ({ text }) 
           );
         }
 
-        // Bullet point: - or *
-        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+        // Tiêu đề ngày từ BE plain text: "Ngày 1: ..." hoặc "Day 1: ..."
+        if (/^(Ngày|Day)\s+\d+\s*:/i.test(trimmed)) {
+          return (
+            <View key={index} style={styles.headingBlock}>
+              {renderInlineBold(trimmed, true)}
+            </View>
+          );
+        }
+
+        // Bullet point: -, *, hoặc • (từ sanitizeChatReply ở BE)
+        if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ')) {
           const bulletContent = trimmed.slice(2);
           return (
             <View key={index} style={styles.bulletRow}>

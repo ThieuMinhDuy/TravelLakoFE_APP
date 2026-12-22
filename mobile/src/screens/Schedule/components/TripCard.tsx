@@ -112,7 +112,7 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, status, onPress }) => 
               style={styles.detailIcon}
             />
             <AppText variant="captionMedium" color="main">
-              {formatCurrency(trip.budget)}
+              {formatCurrency(trip.budget ?? 0)}
             </AppText>
           </View>
 

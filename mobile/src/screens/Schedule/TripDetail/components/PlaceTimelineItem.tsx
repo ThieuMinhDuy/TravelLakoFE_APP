@@ -128,6 +128,10 @@ export const PlaceTimelineItem: React.FC<PlaceTimelineItemProps> = ({
 
   // Thực hiện gọi API Check-in
   const performCheckIn = async (distance?: number) => {
+    if (!place._id) {
+      setIsCheckingIn(false);
+      return;
+    }
     try {
       await tripService.checkInPlace(tripId, place._id, true);
       Alert.alert(

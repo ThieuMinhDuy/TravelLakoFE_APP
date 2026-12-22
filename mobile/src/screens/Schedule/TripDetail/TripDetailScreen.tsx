@@ -79,6 +79,12 @@ export const TripDetailScreen: React.FC = () => {
       ? (trip.city as TripCity)._id
       : (trip?.city as string);
 
+  // Làm mới cả chi tiết chuyến đi lẫn danh sách chuyến đi ở ScheduleScreen
+  const refreshTripAndList = () => {
+    refetch();
+    queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.USER_TRIPS] });
+  };
+
   // Xóa chuyến đi
   const handleDeleteTrip = async () => {
     try {
@@ -103,7 +109,9 @@ export const TripDetailScreen: React.FC = () => {
     const [movedPlace] = newPlaces.splice(fromIndex, 1);
     newPlaces.splice(toIndex, 0, movedPlace);
 
-    const placesOrder = newPlaces.map((p) => p._id);
+    const placesOrder = newPlaces
+      .map((p) => p._id)
+      .filter((id): id is string => Boolean(id));
 
     try {
       // Optimistic update query cache
@@ -130,10 +138,11 @@ export const TripDetailScreen: React.FC = () => {
   };
 
   // Xóa địa điểm khỏi ngày
-  const handleDeletePlace = async (subId: string) => {
+  const handleDeletePlace = async (subId?: string) => {
+    if (!subId) return;
     try {
       await tripService.deletePlace(tripId, subId);
-      refetch();
+      refreshTripAndList();
     } catch (err: any) {
       Alert.alert('Lỗi', err?.message || 'Không thể xóa địa điểm này.');
     }
@@ -272,7 +281,7 @@ export const TripDetailScreen: React.FC = () => {
                   onMoveUp={() => handleReorder(index, index - 1)}
                   onMoveDown={() => handleReorder(index, index + 1)}
                   onDelete={() => handleDeletePlace(place._id)}
-                  onCheckInSuccess={() => refetch()}
+                  onCheckInSuccess={refreshTripAndList}
                 />
               ))}
             </View>
@@ -282,7 +291,7 @@ export const TripDetailScreen: React.FC = () => {
           <TripDiarySection
             tripId={tripId}
             diary={trip.diary}
-            onDiaryUpdated={() => refetch()}
+            onDiaryUpdated={refreshTripAndList}
           />
         )}
       </ScrollView>
@@ -306,7 +315,7 @@ export const TripDetailScreen: React.FC = () => {
         activeDay={activeDay}
         totalDays={totalDays}
         onClose={() => setIsAddModalOpen(false)}
-        onSuccess={() => refetch()}
+        onSuccess={refreshTripAndList}
       />
 
       {/* Modal Chỉnh Sửa Thông Tin Chuyến Đi */}
@@ -316,8 +325,7 @@ export const TripDetailScreen: React.FC = () => {
         onClose={() => setIsEditModalOpen(false)}
         onSuccess={() => {
           setIsEditModalOpen(false);
-          refetch();
-          queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.USER_TRIPS] });
+          refreshTripAndList();
         }}
       />
 
@@ -327,7 +335,7 @@ export const TripDetailScreen: React.FC = () => {
         tripId={tripId}
         trip={trip}
         onClose={() => setIsOptimizeModalOpen(false)}
-        onSuccess={() => refetch()}
+        onSuccess={refreshTripAndList}
       />
     </ScreenWrapper>
   );

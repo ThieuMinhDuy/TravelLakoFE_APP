@@ -3,8 +3,8 @@
  * Khớp với các API /ai/chat, /ai/suggest, /ai/optimize/:tripId của backend.
  */
 
-// Vai trò người gửi tin nhắn: 'user' = người dùng, 'model' = AI (Gemini)
-export type AIChatRole = 'user' | 'model';
+// Vai trò người gửi tin nhắn: 'user' = người dùng, 'model' | 'assistant' = AI (Gemini)
+export type AIChatRole = 'user' | 'model' | 'assistant';
 
 // Một đoạn văn bản trong tin nhắn (định dạng của Gemini: mỗi tin nhắn gồm nhiều parts)
 export interface AIChatPart {

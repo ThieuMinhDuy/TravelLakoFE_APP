@@ -146,7 +146,7 @@ export const TripDetailHeader: React.FC<TripDetailHeaderProps> = ({
               style={styles.metaIcon}
             />
             <AppText variant="captionMedium" color="main">
-              {formatCurrency(trip.budget)}
+              {formatCurrency(trip.budget ?? 0)}
             </AppText>
           </View>
         </View>

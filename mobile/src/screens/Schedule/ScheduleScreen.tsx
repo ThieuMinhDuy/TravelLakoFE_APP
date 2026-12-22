@@ -39,6 +39,8 @@ export const ScheduleScreen: React.FC = () => {
   const {
     data,
     isLoading,
+    isError,
+    error,
     isRefetching,
     refetch,
   } = useQuery({
@@ -114,6 +116,18 @@ export const ScheduleScreen: React.FC = () => {
           <AppText variant="body" color="muted" style={styles.loadingText}>
             Đang tải danh sách chuyến đi...
           </AppText>
+        </View>
+      ) : isError && !data ? (
+        <View style={styles.loadingContainer}>
+          <EmptyState
+            title="Không thể tải danh sách chuyến đi"
+            description={
+              (error as any)?.message ||
+              'Đã xảy ra lỗi kết nối. Vui lòng kiểm tra mạng và thử lại.'
+            }
+            actionTitle="Thử lại"
+            onAction={() => refetch()}
+          />
         </View>
       ) : (
         <FlatList

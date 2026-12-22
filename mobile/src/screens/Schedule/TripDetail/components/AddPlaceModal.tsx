@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Modal,
@@ -68,29 +68,47 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
   const [isLoadingPlaces, setIsLoadingPlaces] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestIdRef = useRef(0);
+
   useEffect(() => {
     if (visible) {
       setSelectedDay(activeDay);
       loadPlaces(selectedType, searchQuery);
     }
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
   }, [visible, activeDay]);
 
   const loadPlaces = async (type: string, query: string) => {
+    const reqId = ++requestIdRef.current;
     try {
       setIsLoadingPlaces(true);
       const data = await tripService.getPlacesByType(type, cityId, query);
+      if (reqId !== requestIdRef.current) return;
       setPlaces(data);
-      if (data.length > 0 && !selectedPlaceId) {
-        setSelectedPlaceId(data[0]._id);
-      }
+      setSelectedPlaceId((prev) => {
+        if (prev && data.some((p: PlacePopulated) => p._id === prev)) return prev;
+        return data.length > 0 ? data[0]._id : '';
+      });
     } catch (err) {
-      console.warn('Lỗi tải danh sách địa điểm:', err);
+      if (reqId === requestIdRef.current) {
+        console.warn('Lỗi tải danh sách địa điểm:', err);
+      }
     } finally {
-      setIsLoadingPlaces(false);
+      if (reqId === requestIdRef.current) {
+        setIsLoadingPlaces(false);
+      }
     }
   };
 
   const handleTypeChange = (type: TripPlaceType) => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
     setSelectedType(type);
     setSelectedPlaceId('');
     loadPlaces(type, searchQuery);
@@ -98,7 +116,12 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
-    loadPlaces(selectedType, query);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    searchTimeoutRef.current = setTimeout(() => {
+      loadPlaces(selectedType, query);
+    }, 300);
   };
 
   const handleSubmit = async () => {
@@ -257,7 +280,7 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
                   </AppText>
                 </View>
               ) : (
-                places.slice(0, 10).map((place) => {
+                places.map((place) => {
                   const isSelected = selectedPlaceId === place._id;
                   const thumb = place.image || (place.images && place.images[0]);
 

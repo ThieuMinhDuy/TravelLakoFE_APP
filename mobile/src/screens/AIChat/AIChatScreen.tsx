@@ -72,7 +72,7 @@ export const AIChatScreen: React.FC = () => {
       } else {
         const formatted: AIChatMessageUI[] = serverHistory.map(
           (item: AIChatHistoryItem, index: number) => ({
-            id: item._id || `history-${index}-${Date.now()}`,
+            id: item._id || `history-${index}`,
             role: item.role,
             text: item.parts?.map((p) => p.text).join('\n') || '',
             createdAt: item.createdAt || new Date().toISOString(),
@@ -124,15 +124,37 @@ export const AIChatScreen: React.FC = () => {
       );
 
       // Thêm phản hồi của AI vào danh sách
+      const aiMessageId = `msg-model-${Date.now()}`;
+      const aiCreatedAt = new Date().toISOString();
       const aiMessage: AIChatMessageUI = {
-        id: `msg-model-${Date.now()}`,
+        id: aiMessageId,
         role: 'model',
         text: response.reply,
-        createdAt: new Date().toISOString(),
+        createdAt: aiCreatedAt,
         status: 'sent',
       };
 
       setLocalMessages((prev) => [...prev, aiMessage]);
+
+      // Đồng bộ cache React Query để không bị mất tin nhắn mới khi remount trong khoảng staleTime
+      queryClient.setQueryData<AIChatHistoryItem[]>(
+        [QUERY_KEYS.AI_CHAT_HISTORY],
+        (old = []) => [
+          ...old,
+          {
+            _id: userMessageId,
+            role: 'user',
+            parts: [{ text: messageContent }],
+            createdAt: userMessage.createdAt,
+          },
+          {
+            _id: aiMessageId,
+            role: 'model',
+            parts: [{ text: response.reply }],
+            createdAt: aiCreatedAt,
+          },
+        ],
+      );
       scrollToBottom();
     } catch (error: any) {
       // Đánh dấu tin nhắn bị lỗi
@@ -225,6 +247,8 @@ export const AIChatScreen: React.FC = () => {
     }
     setSavingMessageId(null);
     setIsPreviewVisible(false);
+    // Làm mới danh sách chuyến đi để tab Lịch trình hiển thị ngay chuyến vừa tạo
+    queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.USER_TRIPS] });
     navigation.navigate(SCREEN_NAMES.SCHEDULE_TAB as any);
   };
 

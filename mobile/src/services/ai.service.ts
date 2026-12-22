@@ -10,6 +10,9 @@ import type {
   AIOptimizePreviewResponse,
 } from '@appTypes';
 
+// Các API gọi Gemini (kèm cold start server) thường cần thời gian phản hồi lâu hơn mức mặc định 30s
+const AI_REQUEST_TIMEOUT = 90000;
+
 export const aiService = {
   /**
    * GET /api/ai/chat
@@ -36,7 +39,9 @@ export const aiService = {
    * Gửi tin nhắn đến Gemini AI
    */
   async sendMessage(payload: SendChatPayload): Promise<SendChatResponse> {
-    const res = await apiClient.post<any>(API_URLS.AI.CHAT, payload);
+    const res = await apiClient.post<any>(API_URLS.AI.CHAT, payload, {
+      timeout: AI_REQUEST_TIMEOUT,
+    });
     const data = res.data;
 
     if (typeof data?.reply === 'string') {
@@ -72,7 +77,9 @@ export const aiService = {
    * Bóc tách hoặc gợi ý lịch trình thông minh dạng JSON
    */
   async suggestItinerary(payload: AISuggestPayload): Promise<AISuggestResponse> {
-    const res = await apiClient.post<any>(API_URLS.AI.SUGGEST, payload);
+    const res = await apiClient.post<any>(API_URLS.AI.SUGGEST, payload, {
+      timeout: AI_REQUEST_TIMEOUT,
+    });
     const data = res.data;
 
     if (data?.data?.schedule) {
@@ -86,7 +93,9 @@ export const aiService = {
    * Tối ưu hóa thứ tự di chuyển của chuyến đi
    */
   async optimizeTrip(tripId: string, payload: AIOptimizePayload): Promise<any> {
-    const res = await apiClient.post<any>(API_URLS.AI.OPTIMIZE(tripId), payload);
+    const res = await apiClient.post<any>(API_URLS.AI.OPTIMIZE(tripId), payload, {
+      timeout: AI_REQUEST_TIMEOUT,
+    });
     return res.data;
   },
 
@@ -101,6 +110,7 @@ export const aiService = {
     const res = await apiClient.post<AIOptimizePreviewResponse>(
       API_URLS.AI.OPTIMIZE(tripId),
       { ...payload, preview: true },
+      { timeout: AI_REQUEST_TIMEOUT },
     );
     return res.data;
   },

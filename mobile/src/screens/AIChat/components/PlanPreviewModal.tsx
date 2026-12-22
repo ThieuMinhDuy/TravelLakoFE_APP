@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Modal,
@@ -84,6 +84,51 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
 }) => {
   // Đang gọi API tạo chuyến đi (hiện loading trên nút xác nhận)
   const [isCreatingTrip, setIsCreatingTrip] = useState(false);
+  // Tra cứu tên địa điểm thực tế theo cityId (do POST /ai/suggest chỉ trả placeId)
+  const [placeInfoMap, setPlaceInfoMap] = useState<
+    Record<string, { name: string; address?: string }>
+  >({});
+
+  useEffect(() => {
+    const cityId = planData?.city?._id;
+    const schedule = planData?.schedule;
+    if (!visible || !cityId || !schedule?.length) {
+      setPlaceInfoMap({});
+      return;
+    }
+
+    const types = Array.from(
+      new Set(
+        schedule
+          .flatMap((d) => d.places || [])
+          .map((p) => p.placeType)
+          .filter(Boolean),
+      ),
+    );
+    if (types.length === 0) return;
+
+    let cancelled = false;
+    Promise.all(
+      types.map((type) =>
+        tripService.getPlacesByType(type, cityId).catch(() => []),
+      ),
+    ).then((results) => {
+      if (cancelled) return;
+      const map: Record<string, { name: string; address?: string }> = {};
+      results.forEach((list) => {
+        list.forEach((p: any) => {
+          if (p?._id && p?.name) {
+            map[String(p._id)] = { name: p.name, address: p.address };
+          }
+        });
+      });
+      setPlaceInfoMap(map);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, planData]);
 
   // Tạo chuyến đi thật từ lịch trình AI đã xem trước
   const handleCreateTrip = async () => {
@@ -281,10 +326,18 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({
                             )}
                           </View>
 
-                          {/* Backend chưa trả tên địa điểm nên hiện tên dự phòng "Địa điểm #N" */}
+                          {/* Ưu tiên tên trả về, sau đó tra theo placeId từ danh sách địa điểm của thành phố */}
                           <AppText variant="bodyBold" color="main" style={styles.placeName}>
-                            {place.name || `Địa điểm #${(place.order ?? 0) + 1}`}
+                            {place.name ||
+                              placeInfoMap[String(place.placeId)]?.name ||
+                              `Địa điểm #${(place.order ?? pIndex) + 1}`}
                           </AppText>
+
+                          {(place.address || placeInfoMap[String(place.placeId)]?.address) && (
+                            <AppText variant="tiny" color="muted" numberOfLines={1}>
+                              {place.address || placeInfoMap[String(place.placeId)]?.address}
+                            </AppText>
+                          )}
 
                           {place.note && (
                             <AppText variant="caption" color="sub" style={styles.placeNote}>

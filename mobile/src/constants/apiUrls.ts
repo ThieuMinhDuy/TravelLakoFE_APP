@@ -1,9 +1,6 @@
 /**
  * Centralized API URLs for TravelLako
- * Maps 1-1 with docs/04_API_Reference.md and api.md
- * Lưu ý:
- * - Các endpoint AI có tiền tố '/api' ở đầu: '/api/ai/...'
- * - Các endpoint khác (trips, upload...) không có tiền tố '/api'
+ * Tất cả endpoint đều đi qua API_BASE_URL (đã gồm tiền tố '/api')
  */
 
 export const API_URLS = {
@@ -51,7 +48,6 @@ export const API_URLS = {
     BASE: '/trips',
     DETAIL: (id: string) => `/trips/${id}`,
     ADD_PLACE: (id: string) => `/trips/${id}/schedule/places`,
-    UPDATE_SCHEDULE: (id: string) => `/trips/${id}/schedule`,
     DELETE: (id: string) => `/trips/${id}`,
     DELETE_PLACE: (tripId: string, subId: string) => `/trips/${tripId}/schedule/places/${subId}`,
     REORDER_SCHEDULE: (id: string) => `/trips/${id}/schedule/reorder`,

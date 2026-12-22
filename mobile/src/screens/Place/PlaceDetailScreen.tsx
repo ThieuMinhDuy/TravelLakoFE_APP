@@ -14,6 +14,7 @@ import {
   Linking,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppButton, AppIcon, AppTextInput } from '@components/common';
 import { AvatarImage } from '@components/AvatarImage';
@@ -22,6 +23,7 @@ import type { AppIconName } from '@components/common';
 import { colors, fontFamilies } from '@theme';
 import { RootStackParamList } from '@navigation/types';
 import { SCREEN_NAMES } from '@constants/screenNames';
+import { QUERY_KEYS } from '@constants/queryKeys';
 import { placeService, reviewService, tripService, authService, favoriteService } from '@services';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faHeart as faHeartSolid } from '@fortawesome/free-solid-svg-icons';
@@ -51,6 +53,7 @@ const PLACE_TYPE_ICONS: Record<PlaceItemType, AppIconName> = {
 
 export const PlaceDetailScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const queryClient = useQueryClient();
   const route = useRoute<RouteProp<RootStackParamList, 'PlaceDetailScreen'>>();
   const insets = useSafeAreaInsets();
   const { user: currentUser, updateUser } = useAuthStore();
@@ -303,6 +306,9 @@ export const PlaceDetailScreen: React.FC = () => {
         placeId,
         note: planNote.trim() || undefined,
       });
+
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.USER_TRIPS] });
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.TRIP_DETAIL(selectedTrip._id)] });
 
       setIsPlanModalVisible(false);
       setPlanNote('');
