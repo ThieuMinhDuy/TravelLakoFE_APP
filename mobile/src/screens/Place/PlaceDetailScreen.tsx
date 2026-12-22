@@ -31,6 +31,9 @@ import type { Place, PlaceItemType, Review, Trip, User } from '@appTypes';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
+// Giới hạn độ dài bình luận theo BE (POST /api/reviews)
+const MAX_REVIEW_LENGTH = 2000;
+
 // Tên và icon theo loại địa điểm
 const PLACE_TYPE_LABELS: Record<PlaceItemType, string> = {
   Attraction: 'Điểm tham quan',
@@ -130,33 +133,30 @@ export const PlaceDetailScreen: React.FC = () => {
     }
   }, [updateUser]);
 
+  // Kiểm tra địa điểm này đã được lưu yêu thích chưa (GET /api/favorites)
+  const checkFavorite = useCallback(async () => {
+    try {
+      const favorites = await favoriteService.getFavorites();
+      const found = favorites.find((fav) => {
+        const favPlaceId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
+        return favPlaceId === placeId;
+      });
+      setFavoriteId(found ? found._id : null);
+    } catch {
+      // Lỗi mạng: giữ trạng thái tim hiện tại
+    }
+  }, [placeId]);
+
   // Khởi tạo dữ liệu
   const initData = useCallback(async () => {
     setIsLoading(true);
-    await Promise.all([loadPlaceDetail(), loadReviews(), loadUserProfile()]);
+    await Promise.all([loadPlaceDetail(), loadReviews(), loadUserProfile(), checkFavorite()]);
     setIsLoading(false);
-  }, [loadPlaceDetail, loadReviews, loadUserProfile]);
+  }, [loadPlaceDetail, loadReviews, loadUserProfile, checkFavorite]);
 
   useEffect(() => {
     initData();
   }, [initData]);
-
-  // Kiểm tra địa điểm này đã được lưu yêu thích chưa (GET /api/favorites)
-  useEffect(() => {
-    const checkFavorite = async () => {
-      try {
-        const favorites = await favoriteService.getFavorites();
-        const found = favorites.find((fav) => {
-          const favPlaceId = typeof fav.itemId === 'string' ? fav.itemId : fav.itemId?._id;
-          return favPlaceId === placeId;
-        });
-        setFavoriteId(found ? found._id : null);
-      } catch {
-        // Lỗi mạng: giữ trạng thái tim hiện tại
-      }
-    };
-    checkFavorite();
-  }, [placeId]);
 
   // Bấm nút tim: đã lưu thì bỏ lưu, chưa lưu thì lưu
   const handleToggleFavorite = async () => {
@@ -185,7 +185,7 @@ export const PlaceDetailScreen: React.FC = () => {
   // Pull to refresh
   const onRefresh = async () => {
     setIsRefreshing(true);
-    await Promise.all([loadPlaceDetail(), loadReviews(), loadUserProfile()]);
+    await Promise.all([loadPlaceDetail(), loadReviews(), loadUserProfile(), checkFavorite()]);
     setIsRefreshing(false);
   };
 
@@ -211,22 +211,26 @@ export const PlaceDetailScreen: React.FC = () => {
     return place?.numReviews || 0;
   }, [reviews.length, place?.numReviews]);
 
-  // Định dạng hiển thị giá theo loại địa điểm
+  // Định dạng hiển thị giá theo loại địa điểm (kiểm tra kiểu number để giữ đúng giá 0 và tránh lỗi null)
   const formattedPrice = useMemo(() => {
     if (!place) return '';
-    if (place.pricePerNight) {
-      return `${place.pricePerNight.toLocaleString('vi-VN')} đ/đêm`;
+    if (placeType === 'Hotel' && typeof place.pricePerNight === 'number') {
+      return place.pricePerNight === 0
+        ? 'Miễn phí'
+        : `${place.pricePerNight.toLocaleString('vi-VN')} đ/đêm`;
     }
-    if (place.admissionFee !== undefined) {
-      return place.admissionFee > 0
-        ? `${place.admissionFee.toLocaleString('vi-VN')} đ/vé`
-        : 'Miễn phí';
+    if (placeType === 'Attraction' && typeof place.admissionFee === 'number') {
+      return place.admissionFee === 0
+        ? 'Miễn phí'
+        : `${place.admissionFee.toLocaleString('vi-VN')} đ/vé`;
     }
-    if (place.price) {
-      return `~${place.price.toLocaleString('vi-VN')} đ`;
+    if ((placeType === 'Restaurant' || placeType === 'Cafe') && typeof place.price === 'number') {
+      return place.price === 0
+        ? 'Miễn phí'
+        : `~${place.price.toLocaleString('vi-VN')} đ`;
     }
     return 'Chưa có giá tham khảo';
-  }, [place]);
+  }, [place, placeType]);
 
   // Tên thành phố (placeService đã tách city populate thành city ID + cityName)
   const cityName = place?.cityName || '';
@@ -329,8 +333,16 @@ export const PlaceDetailScreen: React.FC = () => {
       Alert.alert('Thông báo', 'Vui lòng chọn số sao (1–5).');
       return;
     }
-    if (!reviewComment.trim()) {
+    const trimmedComment = reviewComment.trim();
+    if (!trimmedComment) {
       Alert.alert('Thông báo', 'Vui lòng nhập nội dung đánh giá của bạn.');
+      return;
+    }
+    if (trimmedComment.length > MAX_REVIEW_LENGTH) {
+      Alert.alert(
+        'Thông báo',
+        `Nội dung đánh giá không được vượt quá ${MAX_REVIEW_LENGTH} ký tự.`,
+      );
       return;
     }
 
@@ -340,7 +352,7 @@ export const PlaceDetailScreen: React.FC = () => {
         itemType: placeType,
         itemId: placeId,
         rating: reviewRating,
-        comment: reviewComment.trim(),
+        comment: trimmedComment,
       });
 
       setIsReviewModalVisible(false);
@@ -1012,8 +1024,8 @@ export const PlaceDetailScreen: React.FC = () => {
               onChangeText={setReviewComment}
               multiline
               numberOfLines={4}
-              maxLength={3000}
-              helperText={`${reviewComment.length}/3000 ký tự`}
+              maxLength={MAX_REVIEW_LENGTH}
+              helperText={`${reviewComment.length}/${MAX_REVIEW_LENGTH} ký tự`}
               containerStyle={{ marginTop: 6 }}
               style={{ minHeight: 90, textAlignVertical: 'top' }}
             />

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -21,22 +21,17 @@ export interface HomeHeaderProps {
 export const HomeHeader: React.FC<HomeHeaderProps> = ({ favoriteCount, onFavoritePress }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, updateUser } = useAuthStore();
-  const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatar || null);
-  const [userName, setUserName] = useState<string>(user?.name || '');
+  // Đọc trực tiếp từ store để tự cập nhật ngay sau khi sửa thông tin ở màn Hồ sơ
+  const avatarUri = user?.avatar || null;
+  const userName = user?.name || '';
 
-  // Lấy avatar và thông tin người dùng từ API /auth/profile
+  // Lấy avatar và thông tin người dùng mới nhất từ API /auth/profile
   useEffect(() => {
     let isMounted = true;
     const fetchUserProfile = async () => {
       try {
         const profile = await authService.getProfile();
         if (isMounted && profile) {
-          if (profile.avatar) {
-            setAvatarUri(profile.avatar);
-          }
-          if (profile.name) {
-            setUserName(profile.name);
-          }
           updateUser(profile);
         }
       } catch {
