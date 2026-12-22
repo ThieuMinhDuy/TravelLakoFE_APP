@@ -11,6 +11,7 @@ import { colors, typography, spacing, radius } from '@theme';
 import { AppText } from './AppText';
 
 export interface AppTextInputProps extends TextInputProps {
+  appearance?: 'default' | 'account';
   label?: string;
   error?: string;
   helperText?: string;
@@ -21,6 +22,7 @@ export interface AppTextInputProps extends TextInputProps {
 }
 
 export const AppTextInput: React.FC<AppTextInputProps> = ({
+  appearance = 'default',
   label,
   error,
   helperText,
@@ -52,7 +54,7 @@ export const AppTextInput: React.FC<AppTextInputProps> = ({
   const getBorderColor = () => {
     if (error) return colors.border.error;
     if (isFocused) return colors.border.focused;
-    return '#2F5ABD';
+    return appearance === 'account' ? '#DCE3EE' : '#2F5ABD';
   };
 
   const effectiveSecureTextEntry = isPassword ? !showPassword : secureTextEntry;
@@ -68,6 +70,7 @@ export const AppTextInput: React.FC<AppTextInputProps> = ({
       <View
         style={[
           styles.inputContainer,
+          appearance === 'account' && styles.accountInput,
           {
             borderColor: getBorderColor(),
             backgroundColor: editable
@@ -128,6 +131,12 @@ const styles = StyleSheet.create({
   },
   label: {
     marginBottom: spacing.xs,
+  },
+  accountInput: {
+    minHeight: 50,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    borderWidth: 1,
   },
   inputContainer: {
     flexDirection: 'row',
