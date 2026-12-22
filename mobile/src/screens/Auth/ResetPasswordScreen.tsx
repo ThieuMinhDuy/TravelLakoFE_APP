@@ -120,6 +120,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
       // Redirect to Login Screen
       navigation.navigate(SCREEN_NAMES.LOGIN);
     } catch (err: any) {
+      otpTimers.onVerifyError(err);
       setErrorMessage(
         err.message ||
           'Không thể đặt lại mật khẩu. Vui lòng kiểm tra mã xác thực.',
@@ -252,7 +253,9 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
                 <AppText style={styles.submitBtnText}>
-                  'Lưu mật khẩu'
+                  {otpTimers.retryAfter
+                    ? 'Thử lại sau ' + otpTimers.retryAfter + ' giây'
+                    : 'Lưu mật khẩu'}
                 </AppText>
               )}
             </TouchableOpacity>
