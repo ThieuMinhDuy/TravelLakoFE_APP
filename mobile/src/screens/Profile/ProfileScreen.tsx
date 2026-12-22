@@ -1,18 +1,29 @@
+import { AvatarImage } from '@components/AvatarImage';
+import { IMAGES } from '../../assets';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import {
+  faPen,
+  faUserPen,
+  faStar,
+  faShieldHalved,
+  faCompass,
+  faWallet,
+} from '@fortawesome/free-solid-svg-icons';
+import { account, AccountRow, Logout } from './AccountUI';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Image,
   RefreshControl,
-  Alert,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
   StatusBar,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, AppBadge } from '@components/common';
-import { colors, spacing, radius } from '@theme';
+import { AppText, AppIcon } from '@components/common';
+import { colors } from '@theme';
 import { useAuthStore } from '@store/useAuthStore';
 import { useAppNavigation } from '@hooks/useAppNavigation';
 import { SCREEN_NAMES } from '@constants/screenNames';
@@ -21,7 +32,6 @@ export const ProfileScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useAppNavigation();
   const user = useAuthStore(state => state.user);
-  const logout = useAuthStore(state => state.logout);
 
   const refreshProfile = useAuthStore(state => state.refreshProfile);
   const [refreshing, setRefreshing] = useState(false);
@@ -42,342 +52,183 @@ export const ProfileScreen: React.FC = () => {
       refresh();
     }, [refresh]),
   );
-  const handleLogout = async () => {
-    try {
-      await logout();
-    } catch {
-      Alert.alert(
-        'Đăng xuất',
-        'Không thể xóa phiên trên thiết bị. Vui lòng thử lại.',
-      );
-    }
-  };
-
+  const edit = () => navigation.navigate(SCREEN_NAMES.EDIT_PROFILE);
+  const settings = () => navigation.navigate(SCREEN_NAMES.SETTINGS);
+  const stats = [
+    ['Chuyến đi', user?.stats?.trips],
+    ['Yêu thích', user?.stats?.favorites],
+    ['Đánh giá', user?.stats?.reviews],
+  ] as const;
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          paddingTop: Math.max(insets.top, 12),
-          paddingBottom: Math.max(insets.bottom, 16),
-        },
-      ]}
-    >
-      <StatusBar barStyle="dark-content" />
-
-      {/* Top Header Bar */}
-      <View style={styles.headerBar}>
-        <AppText variant="h2" color="main" style={styles.headerTitle}>
-          Hồ sơ cá nhân
-        </AppText>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => navigation.navigate(SCREEN_NAMES.SETTINGS)}
-          style={styles.settingsButton}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        >
-          <AppText style={styles.settingsIcon}>⚙️</AppText>
-        </TouchableOpacity>
-      </View>
-
+    <View style={account.page}>
+      <StatusBar barStyle="light-content" />
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            progressViewOffset={insets.top}
+          />
         }
       >
-        {loadError ? <AppText color="danger">{loadError}</AppText> : null}
-        {/* User Profile Card */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatarContainer}>
-            {user?.avatar ? (
-              <Image
-                source={{ uri: user.avatar }}
-                style={styles.avatarCircle}
-              />
-            ) : (
-              <View style={styles.avatarCircle}>
-                <AppText variant="h1" color="primary">
-                  {user?.name ? user.name[0].toUpperCase() : 'U'}
-                </AppText>
-              </View>
-            )}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate(SCREEN_NAMES.EDIT_PROFILE)}
-              style={styles.editBadge}
-            >
-              <AppText style={styles.editBadgeIcon}>✎</AppText>
-            </TouchableOpacity>
+        <View style={[s.hero, { paddingTop: insets.top + 6 }]}>
+          <View style={StyleSheet.absoluteFill}>
+            <Image source={IMAGES.halongBay} style={s.cover} />
           </View>
-
-          <AppText variant="h2" color="main" style={styles.userName}>
-            {user?.name || 'Chưa cập nhật họ tên'}
+          <View style={s.shade} />
+          <AppText color="white" variant="h2" style={s.title}>
+            Hồ sơ cá nhân
           </AppText>
-
-          <AppText variant="body" color="sub" style={styles.userEmail}>
-            {user?.email || 'Chưa có thông tin email'}
-          </AppText>
-
-          <AppBadge
-            label={
-              user?.isVerified === true
-                ? '✓ Đã xác thực OTP'
-                : user?.isVerified === false
-                ? 'Chưa xác thực OTP'
-                : 'Thành viên TravelLako'
-            }
-            variant={user?.isVerified ? 'teal' : 'sand'}
-            size="sm"
-            style={styles.verifiedBadge}
-          />
-        </View>
-
-        <View style={styles.cardGroup}>
-          <AppText>
-            Chuyến đi: {user?.stats?.trips ?? '—'} · Yêu thích:{' '}
-            {user?.stats?.favorites ?? '—'} · Đánh giá:{' '}
-            {user?.stats?.reviews ?? '—'}
-          </AppText>
-          <AppText>
-            Sở thích: {user?.travelPreferences?.join(', ') || 'Chưa thiết lập'}
-          </AppText>
-          <AppText>
-            Ngân sách: {user?.favoriteBudget || 'Chưa thiết lập'}
-          </AppText>
-        </View>
-        {/* Section: Account Actions */}
-        <View style={styles.section}>
-          <AppText
-            variant="captionMedium"
-            color="muted"
-            style={styles.sectionHeader}
+          <TouchableOpacity
+            accessibilityLabel="Cài đặt"
+            accessibilityRole="button"
+            onPress={settings}
+            style={s.gear}
           >
-            TÀI KHOẢN
-          </AppText>
-          <View style={styles.cardGroup}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => navigation.navigate(SCREEN_NAMES.EDIT_PROFILE)}
-              style={styles.rowItem}
-            >
-              <View style={styles.rowLeft}>
-                <AppText style={styles.rowIcon}>👤</AppText>
-                <View>
-                  <AppText variant="bodyMedium" color="main">
-                    Chỉnh sửa thông tin cá nhân
-                  </AppText>
-                  <AppText variant="caption" color="sub">
-                    Họ tên, số điện thoại, ngày sinh
-                  </AppText>
-                </View>
-              </View>
-              <AppText variant="h3" color="muted">
-                ›
-              </AppText>
-            </TouchableOpacity>
-
-            <View style={styles.divider} />
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => navigation.navigate(SCREEN_NAMES.MY_REVIEWS)}
-              style={styles.rowItem}
-            >
-              <View style={styles.rowLeft}>
-                <AppText style={styles.rowIcon}>⭐</AppText>
-                <View>
-                  <AppText variant="bodyMedium" color="main">
-                    Đánh giá của tôi
-                  </AppText>
-                  <AppText variant="caption" color="sub">
-                    Xem và quản lý các đánh giá đã viết
-                  </AppText>
-                </View>
-              </View>
-              <AppText variant="h3" color="muted">
-                ›
-              </AppText>
-            </TouchableOpacity>
-
-            <View style={styles.divider} />
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => navigation.navigate(SCREEN_NAMES.SETTINGS)}
-              style={styles.rowItem}
-            >
-              <View style={styles.rowLeft}>
-                <AppText style={styles.rowIcon}>⚙️</AppText>
-                <View>
-                  <AppText variant="bodyMedium" color="main">
-                    Cài đặt ứng dụng & Bảo mật
-                  </AppText>
-                  <AppText variant="caption" color="sub">
-                    Đổi mật khẩu và đăng xuất
-                  </AppText>
-                </View>
-              </View>
-              <AppText variant="h3" color="muted">
-                ›
-              </AppText>
-            </TouchableOpacity>
-          </View>
+            <AppIcon name="settings" size={18} color="#14284B" />
+          </TouchableOpacity>
         </View>
-
-        {/* Logout Button */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={handleLogout}
-          style={styles.logoutButton}
-        >
-          <AppText variant="button" style={styles.logoutButtonText}>
-            Đăng xuất
-          </AppText>
-        </TouchableOpacity>
+        <View style={[account.content, s.content]}>
+          <View style={[account.card, s.summary]}>
+            <TouchableOpacity
+              accessibilityLabel="Chỉnh sửa hồ sơ"
+              accessibilityRole="button"
+              onPress={edit}
+              style={s.portrait}
+            >
+              <AvatarImage
+                uri={user?.avatar}
+                name={user?.name}
+                style={s.avatar}
+              />
+              <View style={s.pencil}>
+                <FontAwesomeIcon icon={faPen} color="white" size={12} />
+              </View>
+            </TouchableOpacity>
+            <AppText variant="h2" align="center" style={s.name}>
+              {user?.name || 'Thành viên TravelLako'}
+            </AppText>
+            <AppText variant="caption" color="sub" align="center">
+              {user?.email}
+            </AppText>
+            {user?.isVerified !== undefined ? (
+              <AppText variant="caption" color="primary">
+                {user.isVerified ? 'Đã xác thực email' : 'Chưa xác thực email'}
+              </AppText>
+            ) : null}
+            <View style={s.stats}>
+              {stats.map(([label, value], i) => (
+                <View key={label} style={[s.stat, i > 0 && s.separator]}>
+                  <AppText variant="h3" color="primary">
+                    {value ?? '—'}
+                  </AppText>
+                  <AppText variant="caption" color="sub" align="center">
+                    {label}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          </View>
+          {loadError ? <AppText color="danger">{loadError}</AppText> : null}
+          <AppText style={account.heading}>Tài khoản</AppText>
+          <View style={account.card}>
+            <AccountRow
+              first
+              icon={faUserPen}
+              title="Chỉnh sửa hồ sơ"
+              onPress={edit}
+            />
+            <AccountRow
+              icon={faStar}
+              tint="#CC7609"
+              title="Đánh giá của tôi"
+              onPress={() => navigation.navigate(SCREEN_NAMES.MY_REVIEWS)}
+            />
+            <AccountRow
+              icon={faShieldHalved}
+              tint="#098477"
+              title="Cài đặt và bảo mật"
+              onPress={settings}
+            />
+          </View>
+          <AppText style={account.heading}>Sở thích & Ngân sách</AppText>
+          <View style={account.card}>
+            <AccountRow
+              first
+              icon={faCompass}
+              title="Sở thích"
+              detail={user?.travelPreferences?.join(', ') || 'Chưa thiết lập'}
+              onPress={edit}
+            />
+            <AccountRow
+              icon={faWallet}
+              tint="#098477"
+              title="Ngân sách"
+              detail={user?.favoriteBudget || 'Chưa thiết lập'}
+              onPress={edit}
+            />
+          </View>
+          <Logout />
+        </View>
       </ScrollView>
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.background.app,
-  },
-  headerBar: {
+const s = StyleSheet.create({
+  hero: {
+    paddingHorizontal: 20,
+    paddingBottom: 96,
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.background.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  settingsButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'transparent',
     alignItems: 'center',
+    backgroundColor: '#204574',
+  },
+  cover: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  shade: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(5,29,61,0.34)',
+  },
+  title: { fontWeight: '700', flex: 1 },
+  gear: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'white',
     justifyContent: 'center',
-  },
-  settingsIcon: {
-    fontSize: 18,
-  },
-  scrollContent: {
-    padding: spacing.xl,
-    paddingBottom: spacing.xxxl,
-  },
-  profileCard: {
-    backgroundColor: colors.background.surface,
-    borderRadius: 0,
-    padding: spacing.md,
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.lg,
     alignItems: 'center',
-    marginBottom: spacing.lg,
   },
-  avatarContainer: {
-    position: 'relative',
-    marginBottom: spacing.sm,
+  content: { marginTop: -40, paddingTop: 0, paddingBottom: 32 },
+  summary: { alignItems: 'center', paddingBottom: 18 },
+  portrait: {
+    marginTop: -45,
+    padding: 4,
+    backgroundColor: 'white',
+    borderRadius: 48,
   },
-  avatarCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: colors.primary.soft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.primary.border,
-  },
-  editBadge: {
+  avatar: { width: 82, height: 82, borderRadius: 41 },
+  pencil: {
     position: 'absolute',
-    bottom: 0,
-    right: 0,
+    bottom: 3,
+    right: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.primary.main,
-    alignItems: 'center',
-    justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.background.surface,
+    borderColor: 'white',
+    backgroundColor: colors.primary.main,
   },
-  editBadgeIcon: {
-    color: colors.text.inverse,
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: -2,
-  },
-  userName: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  userEmail: {
-    marginBottom: spacing.sm,
-  },
-  verifiedBadge: {
-    marginTop: spacing.xxs,
-  },
-  section: {
-    marginBottom: spacing.lg,
-  },
-  sectionHeader: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    marginBottom: spacing.xs,
-    marginLeft: spacing.xs,
-  },
-  cardGroup: {
-    backgroundColor: colors.background.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    overflow: 'hidden',
-  },
-  rowItem: {
+  name: { marginTop: 8, marginBottom: 2, fontWeight: '700' },
+  stats: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
+    alignSelf: 'stretch',
+    marginTop: 16,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderColor: '#E8EEF6',
   },
-  rowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  rowIcon: {
-    fontSize: 22,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border.subtle,
-    marginLeft: 54,
-  },
-  logoutButton: {
-    height: 52,
-    borderRadius: radius.full,
-    borderWidth: 1.5,
-    borderColor: '#FCA5A5',
-    backgroundColor: '#FEF2F2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.sm,
-  },
-  logoutButtonText: {
-    color: '#DC2626',
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  stat: { flex: 1, alignItems: 'center', gap: 3 },
+  separator: { borderLeftWidth: 1, borderColor: '#E8EEF6' },
 });
