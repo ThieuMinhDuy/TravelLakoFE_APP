@@ -1,3 +1,4 @@
+import { ChangePasswordScreen } from '@screens/Profile/ChangePasswordScreen';
 import React, { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -68,6 +69,10 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen
             name={SCREEN_NAMES.SETTINGS as 'SettingsScreen'}
             component={SettingsScreen}
+          />
+          <Stack.Screen
+            name="ChangePasswordScreen"
+            component={ChangePasswordScreen}
           />
           <Stack.Screen
             name={SCREEN_NAMES.FILTER as 'FilterScreen'}
