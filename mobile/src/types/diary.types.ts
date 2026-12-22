@@ -5,7 +5,7 @@ import type { PlaceItemType } from './review.types';
 /**
  * Nhật ký chuyến đi (Trip.diary) — PUT /api/trips/:id/diary
  */
-export interface TripDiary {
+export interface DiaryContent {
   notes: string;
   photos: string[];
 }
@@ -26,7 +26,7 @@ export interface DiaryTrip {
   startDate: string;
   endDate: string;
   budget?: number;
-  diary?: Partial<TripDiary> | null;
+  diary?: Partial<DiaryContent> | null;
   schedule?: DiaryDaySchedule[];
   createdAt?: string;
   updatedAt?: string;

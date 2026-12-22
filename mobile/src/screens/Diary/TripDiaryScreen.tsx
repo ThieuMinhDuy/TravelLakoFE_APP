@@ -33,7 +33,7 @@ import { SCREEN_NAMES } from '@constants/screenNames';
 import type { RootStackParamList } from '@navigation/types';
 import { diaryService } from '@services/diary.service';
 import { uploadService, validateImage } from '@services/upload.service';
-import type { DiaryTripDetail, Place, PlaceItemType, TripDiary } from '@appTypes';
+import type { DiaryContent, DiaryTripDetail, Place, PlaceItemType } from '@appTypes';
 import { DiaryPhotoGrid } from './components/DiaryPhotoGrid';
 import { DiaryItinerary } from './components/DiaryItinerary';
 import { DiaryPhotoViewer } from './components/DiaryPhotoViewer';
@@ -48,7 +48,7 @@ import {
   normalizeDiary,
 } from './diaryHelpers';
 
-const EMPTY_DIARY: TripDiary = { notes: '', photos: [] };
+const EMPTY_DIARY: DiaryContent = { notes: '', photos: [] };
 
 /** Ghi chú dài hơn ngưỡng này thì thu gọn và hiện "Xem thêm" */
 const STORY_COLLAPSE_CHARS = 280;
@@ -73,8 +73,8 @@ export const TripDiaryScreen: React.FC = () => {
   const [isStoryExpanded, setIsStoryExpanded] = useState(false);
 
   // Nhật ký đã lưu trên server và bản nháp đang chỉnh sửa
-  const [saved, setSaved] = useState<TripDiary>(EMPTY_DIARY);
-  const [draft, setDraft] = useState<TripDiary>(EMPTY_DIARY);
+  const [saved, setSaved] = useState<DiaryContent>(EMPTY_DIARY);
+  const [draft, setDraft] = useState<DiaryContent>(EMPTY_DIARY);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -228,6 +228,7 @@ export const TripDiaryScreen: React.FC = () => {
     });
 
     let failedCount = 0;
+    const uploadErrors: string[] = [];
     if (validAssets.length > 0) {
       setUploadingCount((c) => c + validAssets.length);
       // Upload lần lượt để giữ đúng thứ tự ảnh đã chọn
@@ -238,8 +239,11 @@ export const TripDiaryScreen: React.FC = () => {
             ...prev,
             photos: [...prev.photos, url].slice(0, DIARY_MAX_PHOTOS),
           }));
-        } catch {
+        } catch (error: any) {
           failedCount += 1;
+          if (error?.message) {
+            uploadErrors.push(error.message);
+          }
         } finally {
           setUploadingCount((c) => Math.max(0, c - 1));
         }
@@ -247,10 +251,15 @@ export const TripDiaryScreen: React.FC = () => {
     }
 
     if (invalidMessages.length > 0 || failedCount > 0) {
+      const uniqueUploadErrors = Array.from(new Set(uploadErrors));
       const lines = [
         ...Array.from(new Set(invalidMessages)),
-        failedCount > 0 ? `${failedCount} ảnh tải lên thất bại, vui lòng thử lại.` : '',
-      ].filter(Boolean);
+        ...(uniqueUploadErrors.length > 0
+          ? uniqueUploadErrors
+          : failedCount > 0
+            ? [`${failedCount} ảnh tải lên thất bại, vui lòng thử lại.`]
+            : []),
+      ];
       Alert.alert('Một số ảnh chưa được thêm', lines.join('\n'));
     }
   };
@@ -270,7 +279,7 @@ export const TripDiaryScreen: React.FC = () => {
   // ---------------------------------------------------------------------------
   // Lưu / khôi phục / xóa
   // ---------------------------------------------------------------------------
-  const saveDiary = async (data: TripDiary, successMessage: string) => {
+  const saveDiary = async (data: DiaryContent, successMessage: string) => {
     setIsSaving(true);
     try {
       const updated = await diaryService.updateDiary(tripId, data);

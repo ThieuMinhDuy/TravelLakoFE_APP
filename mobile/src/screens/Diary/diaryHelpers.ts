@@ -1,4 +1,4 @@
-import type { DiaryTrip, DiaryTripDetail, TripDiary } from '@appTypes';
+import type { DiaryContent, DiaryTrip, DiaryTripDetail } from '@appTypes';
 import { formatDate, normalizeText } from '@utils';
 
 /** Số ảnh tối đa trong nhật ký mỗi chuyến đi (giống bản web) */
@@ -20,7 +20,7 @@ export interface DiaryStats {
 }
 
 /** Chuẩn hóa nhật ký để form luôn có đủ dữ liệu, tránh undefined */
-export const normalizeDiary = (diary?: Partial<TripDiary> | null): TripDiary => ({
+export const normalizeDiary = (diary?: Partial<DiaryContent> | null): DiaryContent => ({
   notes: diary?.notes ?? '',
   photos: Array.isArray(diary?.photos) ? [...diary!.photos!] : [],
 });
@@ -173,7 +173,7 @@ export const computeDiaryStats = (trips: DiaryTrip[]): DiaryStats => {
 };
 
 /** Bản nháp có khác dữ liệu đã lưu không (so cả thứ tự ảnh) */
-export const isDiaryDirty = (draft: TripDiary, saved: TripDiary): boolean =>
+export const isDiaryDirty = (draft: DiaryContent, saved: DiaryContent): boolean =>
   draft.notes !== saved.notes ||
   draft.photos.length !== saved.photos.length ||
   draft.photos.some((url, index) => url !== saved.photos[index]);

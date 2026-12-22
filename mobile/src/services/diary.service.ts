@@ -1,6 +1,6 @@
 import { apiClient } from './api/apiClient';
 import { API_URLS } from '@constants/apiUrls';
-import type { DiaryTrip, DiaryTripDetail, TripDiary } from '@appTypes';
+import type { DiaryContent, DiaryTrip, DiaryTripDetail } from '@appTypes';
 
 /** Backend có thể trả { trip } hoặc trả thẳng object trip */
 const unwrapTrip = <T>(data: any): T => (data?.trip ?? data?.data ?? data) as T;
@@ -54,7 +54,7 @@ export const diaryService = {
    * Lưu (hoặc xóa trắng) nhật ký chuyến đi (PUT /api/trips/:id/diary)
    * Trả về nhật ký đã lưu trên server
    */
-  async updateDiary(tripId: string, data: TripDiary): Promise<TripDiary> {
+  async updateDiary(tripId: string, data: DiaryContent): Promise<DiaryContent> {
     const res = await apiClient.put<any>(API_URLS.TRIPS.DIARY(tripId), data);
     const trip = unwrapTrip<DiaryTrip>(res.data);
     return {
