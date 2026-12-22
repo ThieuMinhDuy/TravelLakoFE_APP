@@ -95,6 +95,11 @@ export const VerifyOtpScreen: React.FC<VerifyOtpScreenProps> = ({ route }) => {
       await login(res.token, res.user);
     } catch (err: any) {
       setSuccessMessage('');
+      if (err.code === 'ACCOUNT_ALREADY_VERIFIED') {
+        navigation.navigate(SCREEN_NAMES.LOGIN);
+        return;
+      }
+      otpTimers.onVerifyError(err);
       setErrorMessage(err.message || 'Mã xác thực không đúng hoặc đã hết hạn.');
     } finally {
       setIsLoading(false);
@@ -240,7 +245,9 @@ export const VerifyOtpScreen: React.FC<VerifyOtpScreenProps> = ({ route }) => {
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
               <AppText style={styles.verifyBtnText}>
-                'Xác thực'
+                {otpTimers.retryAfter
+                  ? 'Thử lại sau ' + otpTimers.retryAfter + ' giây'
+                  : 'Xác thực'}
               </AppText>
             )}
           </TouchableOpacity>
