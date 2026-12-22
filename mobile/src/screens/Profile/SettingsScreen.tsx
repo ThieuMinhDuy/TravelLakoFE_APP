@@ -41,6 +41,7 @@ export function SettingsScreen() {
         <AccountRow
           icon={faLock}
           title={user?.hasPassword === false ? 'Tạo mật khẩu' : 'Đổi mật khẩu'}
+          onPress={() => navigation.navigate('ChangePasswordScreen')}
         />
       </View>
       <Logout />
