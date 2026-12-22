@@ -1,8 +1,30 @@
 import { apiClient } from './api/apiClient';
 import { API_URLS } from '@constants/apiUrls';
-import type { CreateReviewPayload, Review, ReviewsResponse } from '@appTypes';
+import type {
+  CreateReviewPayload,
+  MyReview,
+  MyReviewsResponse,
+  Review,
+  ReviewsResponse,
+} from '@appTypes';
 
 export const reviewService = {
+  /**
+   * Lấy danh sách đánh giá do người dùng hiện tại đã viết từ API GET /api/reviews/me
+   */
+  async getMyReviews(): Promise<MyReview[]> {
+    // Lỗi mạng/máy chủ sẽ được ném ra để màn hình hiện nút Thử lại
+    const res = await apiClient.get<MyReviewsResponse>(API_URLS.REVIEWS.ME);
+    const data = res.data;
+    if (Array.isArray(data?.reviews)) {
+      return data.reviews;
+    }
+    if (Array.isArray(data)) {
+      return data as unknown as MyReview[];
+    }
+    return [];
+  },
+
   /**
    * Lấy danh sách đánh giá của một địa điểm cụ thể từ API GET /api/reviews/:itemType/:itemId
    */

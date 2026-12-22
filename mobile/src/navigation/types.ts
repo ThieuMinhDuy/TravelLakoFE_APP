@@ -51,6 +51,7 @@ export type RootStackParamList = {
     startEditing?: boolean;
   };
   FavoritesScreen: undefined;
+  MyReviewsScreen: undefined;
   PlacesScreen: {
     /** Lọc sẵn theo loại địa điểm */
     type?: FilterState['type'];

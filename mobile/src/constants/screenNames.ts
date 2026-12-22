@@ -38,6 +38,9 @@ export const SCREEN_NAMES = {
   // Favorites
   FAVORITES: 'FavoritesScreen',
 
+  // Reviews
+  MY_REVIEWS: 'MyReviewsScreen',
+
   // Places
   PLACES: 'PlacesScreen',
 

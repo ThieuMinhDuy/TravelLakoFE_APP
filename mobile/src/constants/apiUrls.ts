@@ -34,6 +34,7 @@ export const API_URLS = {
 
   // Reviews (/reviews)
   REVIEWS: {
+    ME: '/reviews/me',
     CREATE: '/reviews',
     BY_PLACE: (itemType: string, itemId: string) => `/reviews/${itemType}/${itemId}`,
     DELETE: (id: string) => `/reviews/${id}`,
