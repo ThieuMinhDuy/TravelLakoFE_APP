@@ -139,6 +139,7 @@ export const EditProfileScreen: React.FC = () => {
       {/* Form Inputs */}
       <View style={styles.formSection}>
         <AppTextInput
+          appearance="account"
           label="Họ và tên"
           placeholder="Nhập họ và tên đầy đủ"
           value={name}
@@ -147,6 +148,7 @@ export const EditProfileScreen: React.FC = () => {
         />
 
         <AppTextInput
+          appearance="account"
           label="Địa chỉ email"
           placeholder="Email tài khoản"
           value={user?.email || ''}
@@ -155,6 +157,7 @@ export const EditProfileScreen: React.FC = () => {
         />
 
         <AppTextInput
+          appearance="account"
           label="Số điện thoại"
           placeholder="Nhập số điện thoại"
           value={phone}
@@ -163,6 +166,7 @@ export const EditProfileScreen: React.FC = () => {
         />
 
         <AppTextInput
+          appearance="account"
           label="Ngày sinh (năm-tháng-ngày)"
           placeholder="Ví dụ: 2000-01-01"
           value={dateOfBirth}
