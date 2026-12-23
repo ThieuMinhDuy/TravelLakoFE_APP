@@ -88,7 +88,7 @@ export const TravelTipsSection: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 36,
+    marginBottom: 24,
   },
   headerRow: {
     flexDirection: 'row',
@@ -114,6 +114,8 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 12,
     gap: 16,
   },
   card: {

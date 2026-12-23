@@ -155,7 +155,7 @@ export const PopularDestinationsSection: React.FC<PopularDestinationsSectionProp
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 26,
+    marginBottom: 14,
   },
   headerRow: {
     flexDirection: 'row',
@@ -178,6 +178,8 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 12,
     gap: 16,
   },
   card: {

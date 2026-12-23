@@ -172,7 +172,7 @@ export const FeaturedHotelsSection: React.FC<FeaturedHotelsSectionProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 28,
+    marginBottom: 16,
   },
   headerRow: {
     flexDirection: 'row',
@@ -203,6 +203,8 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 12,
     gap: 16,
   },
   card: {
