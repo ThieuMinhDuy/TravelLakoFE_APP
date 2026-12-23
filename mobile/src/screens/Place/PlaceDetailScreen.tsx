@@ -708,12 +708,16 @@ export const PlaceDetailScreen: React.FC = () => {
               />
             </View>
           ) : reviews.length === 0 ? (
-            <View style={styles.emptyReviewsCard}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={styles.emptyReviewsCard}
+              onPress={() => setIsReviewModalVisible(true)}
+            >
               <AppIcon name="starRegular" size={28} color="#94A3B8" />
               <AppText variant="body" color="muted" style={styles.emptyReviewsText}>
                 Chưa có đánh giá nào. Hãy là người đầu tiên trải nghiệm và để lại nhận xét!
               </AppText>
-            </View>
+            </TouchableOpacity>
           ) : (
             reviews.map((rev) => {
               const isMine =
