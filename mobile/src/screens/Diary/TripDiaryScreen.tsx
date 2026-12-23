@@ -576,6 +576,7 @@ export const TripDiaryScreen: React.FC = () => {
           multiline
           editable={!isSaving}
           helperText={`${draft.notes.trim().length} ký tự`}
+          inputContainerStyle={styles.notesInputContainer}
           style={styles.notesInput}
         />
 
@@ -914,6 +915,12 @@ const styles = StyleSheet.create({
   },
   statusEmptyText: {
     color: '#64748B',
+  },
+  notesInputContainer: {
+    borderWidth: 0,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 14,
   },
   notesInput: {
     minHeight: 160,

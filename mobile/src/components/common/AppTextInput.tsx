@@ -19,6 +19,7 @@ export interface AppTextInputProps extends TextInputProps {
   rightIcon?: React.ReactNode;
   isPassword?: boolean;
   containerStyle?: ViewStyle;
+  inputContainerStyle?: ViewStyle;
 }
 
 export const AppTextInput: React.FC<AppTextInputProps> = ({
@@ -31,6 +32,7 @@ export const AppTextInput: React.FC<AppTextInputProps> = ({
   isPassword = false,
   secureTextEntry,
   containerStyle,
+  inputContainerStyle,
   style,
   onFocus,
   onBlur,
@@ -71,12 +73,14 @@ export const AppTextInput: React.FC<AppTextInputProps> = ({
         style={[
           styles.inputContainer,
           appearance === 'account' && styles.accountInput,
+          rest.multiline && styles.multilineInput,
           {
             borderColor: getBorderColor(),
             backgroundColor: editable
               ? colors.background.surface
               : colors.background.subtle,
           },
+          inputContainerStyle,
         ]}
       >
         {leftIcon && <View style={styles.leftIconContainer}>{leftIcon}</View>}
@@ -137,6 +141,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     borderWidth: 1,
+  },
+  multilineInput: {
+    borderRadius: radius.lg,
+    alignItems: 'flex-start',
   },
   inputContainer: {
     flexDirection: 'row',
