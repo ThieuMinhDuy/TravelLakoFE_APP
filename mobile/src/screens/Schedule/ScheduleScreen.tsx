@@ -6,6 +6,7 @@ import {
   RefreshControl,
   StyleSheet,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -67,6 +68,29 @@ export const ScheduleScreen: React.FC = () => {
   const handleCreateSuccess = () => {
     queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.USER_TRIPS] });
     refetch();
+  };
+
+  const handleDeleteTrip = (trip: Trip) => {
+    Alert.alert(
+      'Xóa chuyến đi',
+      `Bạn có chắc muốn xóa chuyến đi "${trip.title}" không?`,
+      [
+        { text: 'Hủy', style: 'cancel' },
+        {
+          text: 'Xóa',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await tripService.deleteTrip(trip._id);
+              queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.USER_TRIPS] });
+              refetch();
+            } catch (err: any) {
+              Alert.alert('Lỗi', err?.message || 'Không thể xóa chuyến đi.');
+            }
+          },
+        },
+      ],
+    );
   };
 
   // Header cố định của màn hình
@@ -138,6 +162,7 @@ export const ScheduleScreen: React.FC = () => {
               trip={item}
               status={activeTab}
               onPress={() => handleTripPress(item)}
+              onDelete={() => handleDeleteTrip(item)}
             />
           )}
           contentContainerStyle={styles.listContent}

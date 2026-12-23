@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Image, StyleSheet } from 'react-native';
+import { View, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import {
   faCalendarDays,
@@ -7,6 +7,7 @@ import {
   faLocationDot,
   faCheckCircle,
   faCity,
+  faTrashCan,
 } from '@fortawesome/free-solid-svg-icons';
 import { AppCard, AppText, AppBadge } from '@components/common';
 import { colors, spacing, radius } from '@theme';
@@ -18,9 +19,10 @@ export interface TripCardProps {
   trip: Trip;
   status: TripStatusType;
   onPress: () => void;
+  onDelete?: () => void;
 }
 
-export const TripCard: React.FC<TripCardProps> = ({ trip, status, onPress }) => {
+export const TripCard: React.FC<TripCardProps> = ({ trip, status, onPress, onDelete }) => {
   // Lấy thông tin thành phố nếu được populate
   const cityInfo =
     trip.city && typeof trip.city === 'object'
@@ -75,9 +77,21 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, status, onPress }) => 
 
       {/* Nội dung chi tiết */}
       <View style={styles.content}>
-        <AppText variant="h3" color="main" numberOfLines={1} style={styles.title}>
-          {trip.title}
-        </AppText>
+        <View style={styles.titleRow}>
+          <AppText variant="h3" color="main" numberOfLines={1} style={styles.title}>
+            {trip.title}
+          </AppText>
+          {onDelete && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={onDelete}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              style={styles.deleteBtn}
+            >
+              <FontAwesomeIcon icon={faTrashCan} size={14} color={colors.status.error || '#EF4444'} />
+            </TouchableOpacity>
+          )}
+        </View>
 
         <View style={styles.metaRow}>
           <FontAwesomeIcon icon={faCity} size={12} color={colors.text.muted} style={styles.metaIcon} />
@@ -184,8 +198,23 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.md,
   },
-  title: {
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing.xs,
+  },
+  title: {
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  deleteBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.md,
+    backgroundColor: colors.background.subtle,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   metaRow: {
     flexDirection: 'row',

@@ -76,6 +76,7 @@ const styles = StyleSheet.create({
   },
   action: {
     marginTop: spacing.xs,
+    alignSelf: 'center',
   },
 });
 
