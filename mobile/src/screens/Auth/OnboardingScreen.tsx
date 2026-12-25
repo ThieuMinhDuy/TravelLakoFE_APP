@@ -125,7 +125,7 @@ export const OnboardingScreen: React.FC = () => {
           </View>
 
           <AppText style={styles.subtitle}>
-            Khám phá thế giới và lên kế hoạch chuyến đi dễ dàng cùng TravelLako.
+            Khám phá thế giới và lên kế hoạch chuyến đi dễ dàng cùng TripMate.
           </AppText>
         </View>
 

@@ -107,7 +107,7 @@ export const ProfileScreen: React.FC = () => {
               </View>
             </TouchableOpacity>
             <AppText variant="h2" align="center" style={s.name}>
-              {user?.name || 'Thành viên TravelLako'}
+              {user?.name || 'Thành viên TripMate'}
             </AppText>
             <AppText variant="caption" color="sub" align="center">
               {user?.email}

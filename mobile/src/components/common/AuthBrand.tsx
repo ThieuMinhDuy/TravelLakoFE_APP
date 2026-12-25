@@ -5,12 +5,12 @@ import { AppText } from './AppText';
 
 export const AuthBrand = () => (
   <View style={styles.brand}>
-    <AppText style={styles.name}>TravelLako</AppText>
+    <AppText style={styles.name}>TripMate</AppText>
     <Image
       source={IMAGES.logo}
       style={styles.logo}
       resizeMode="contain"
-      accessibilityLabel="Logo TravelLako"
+      accessibilityLabel="Logo TripMate"
     />
   </View>
 );

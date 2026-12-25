@@ -71,7 +71,7 @@ export const TravelArticleScreen: React.FC = () => {
 
       {/* Dòng tác giả + thời gian đọc */}
       <View style={styles.byline}>
-        <AppText style={styles.bylineText}>Cẩm nang TravelLako</AppText>
+        <AppText style={styles.bylineText}>Cẩm nang TripMate</AppText>
         <AppText style={styles.bylineDot}>·</AppText>
         <AppText style={styles.bylineText}>{getReadTime(article)}</AppText>
       </View>

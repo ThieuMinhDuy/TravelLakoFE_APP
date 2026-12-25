@@ -143,7 +143,7 @@ export const RegisterScreen: React.FC = () => {
             <AppText style={styles.title}>Tạo tài khoản</AppText>
             <AppText style={styles.subtitle}>
               Đăng ký để bắt đầu lên kế hoạch cho những chuyến đi cùng
-              TravelLako.
+              TripMate.
             </AppText>
           </View>
 

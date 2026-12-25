@@ -65,7 +65,7 @@ export function Identity() {
       <View style={s.copy}>
         <AppText variant="h3">{user?.name}</AppText>
         <AppText color="sub" variant="caption">
-          Thành viên TravelLako
+          Thành viên TripMate
         </AppText>
       </View>
     </View>
